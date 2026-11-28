@@ -15,6 +15,9 @@ _main:
   BL _Mult_SIMD_
   BL _print_V8b
 
+  BL _Dot_SIMD_
+  BL _print_B2
+
   MOV W0,0
   LDP X29, X30, [SP], 32
   RET
@@ -52,5 +55,17 @@ _Mult_SIMD_:
     LD1 {V1.8b}, [X0]
 
     MUL V2.8b,V0.8b,V1.8b
+
+    RET
+
+.global _Dot_SIMD_
+_Dot_SIMD_:
+    ADR X0,a
+    LD1 {V0.8b}, [X0]
+    ADR X0,b
+    LD1 {V1.8b}, [X0]
+
+    MUL V3.8b,V0.8b,V1.8b
+    ADDV B2,V3.8b
 
     RET

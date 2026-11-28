@@ -12,7 +12,7 @@ _main:
   BL _Add_ASM_
   ADRP X19, c@PAGE
   ADD  X19, X19, c@PAGEOFF
-  MOV  X27, 32 //array length
+  MOV  X27, 32 //array length (8*4)
   BL _print
 
   BL _Shift_ASM_
@@ -20,6 +20,10 @@ _main:
 
   BL _Mult_ASM_
   BL _print
+
+  BL _Dot_ASM_
+  BL _itoa
+  BL _newline
 
   MOV W0, 0 // exit status
   LDP X19, X20, [SP, 16]
@@ -79,4 +83,21 @@ _Mult_ASM_:
     ADD X12, X12, 4
     CMP X12, 32
     B.LT mult_loop
+  RET
+
+.global _Dot_ASM_
+_Dot_ASM_:
+    ADR  X9, a
+    ADR  X10, b
+    MOV  X12, 0
+    MOV  X2, 0
+
+  dot_loop:
+    LDR W3, [X9, X12]
+    LDR W4, [X10, X12]
+    MUL W5, W3, W4
+    ADD W2, W2, W5
+    ADD X12, X12, 4
+    CMP X12, 32
+    B.LT dot_loop
   RET

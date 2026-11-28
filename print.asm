@@ -19,6 +19,7 @@ _print:
   LDP X28, X30, [SP], 32
   RET
 
+.global _itoa
 _itoa:
     SUB SP, SP, 32
     ADD X6, SP, 30
@@ -51,7 +52,7 @@ _itoa:
         ADD SP, SP, 32
         RET
     
-
+.global _newline
 _newline:
     SUB SP,SP,16
 

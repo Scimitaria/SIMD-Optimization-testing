@@ -2,8 +2,8 @@
 .align 4
 
 .section __TEXT,__cstring,cstring_literals
-fmt:
-    .asciz "v2.8b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
+  v8_fmt: .asciz "V2.8b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
+  b2_fmt: .asciz "B2: [%3d]\n"
 .text
 .global _print_V8b
 _print_V8b:
@@ -41,14 +41,34 @@ _print_V8b:
     str     x1, [sp, #56]
 
     // 4. Load format string into x0 and call _printf
-    adrp    x0, fmt@PAGE
-    add     x0, x0, fmt@PAGEOFF
+    adrp    x0, v8_fmt@PAGE
+    add     x0, x0, v8_fmt@PAGEOFF
     bl      _printf
 
     // 5. Restore stack pointer
     add     sp, sp, #80
 
     // Exit cleanly
+    mov     w0, #0
+    ldp     x28, x30, [sp], #16
+    ret
+
+.global _print_B2
+_print_B2:
+    stp     x28, x30, [sp, #-16]!
+    mov     x28, sp
+    sub     sp, sp, 16
+
+    str     b2, [sp, #8]
+
+    ldrb    w1, [sp, #8]
+    str     x1, [sp, #0]
+
+    adrp    x0, b2_fmt@PAGE
+    add     x0, x0, b2_fmt@PAGEOFF
+    bl      _printf
+
+    add     sp, sp, 16
     mov     w0, #0
     ldp     x28, x30, [sp], #16
     ret
