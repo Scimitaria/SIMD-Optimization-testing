@@ -142,7 +142,6 @@ int main(){
     compare(dot,Dot_ASM_,Dot_SIMD_);
     cout << "MatMul: |";
     compare(matmul,MatMul_ASM_,MatMul_SIMD_);
-    matmul();
 
     return 0;
 }
