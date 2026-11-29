@@ -4,6 +4,13 @@
 #include <chrono>
 using namespace std;
 
+//TODO: opt for time vs cycles
+uint64_t getCycles(){
+    uint64_t cycles;
+    asm volatile("mrs %0, cntvct_el0" : "=r"(cycles));
+    return cycles;
+}
+
 template <typename Func>
 auto time(Func func){
     using nanoseconds = std::chrono::time_point<std::chrono::steady_clock>;
@@ -19,7 +26,6 @@ void compare(Func cpp, Func assembly, Func simd){
     std::printf(" %5.1f | %5.1f | %5.1f\n", time(cpp), time(assembly), time(simd));
     return;
 }
-
 
 void add(){
     double a[8] = {4,2,5,8,6,3,7,1};
@@ -58,21 +64,85 @@ void dot(){
 extern "C" void Dot_ASM_();
 extern "C" void Dot_SIMD_();
 
+void matmul_slow(){
+    using Matrix = std::vector<std::vector<int>>;
+    Matrix A = {{4,2,5,8}, {6,3,7,1}};
+    Matrix B = {{9,5}, {2,3}, {7,8}, {4,6}};
+
+    int r1 = A.size();
+    int c1 = A[0].size();
+    int r2 = B.size();
+    int c2 = B[0].size();
+
+    if (c1 != r2) throw std::invalid_argument("Matrix dimensions are incompatible for multiplication.");
+
+    Matrix C(r1, std::vector<int>(c2, 0));
+
+    for (int i = 0; i < r1; ++i) {
+        for (int j = 0; j < c2; ++j) {
+            for (int k = 0; k < c1; ++k) {/*
+                cout << "C[" << i << "][" << j << "] += ";
+                cout << "A[" << i << "][" << k << "] * ";
+                cout << "B[" << k << "][" << j << "]\n";*/
+                C[i][j] += A[i][k] * B[k][j];
+            }
+        }
+    }
+    /*
+    for (const auto& row : C) {
+        for (int val : row) std::cout << val << " ";
+        std::cout << "\n";
+    }*/
+}
+void matmul(){
+    std::vector<int> A = {4,2,5,8,6,3,7,1};
+    std::vector<int> B = {9,5,2,3,7,8,4,6};
+
+    int r1 = 2;
+    int c1 = 4;
+    int r2 = 4;
+    int c2 = 2;
+
+    std::vector<int> C(c2*r1,0);
+
+    for (int i = 0; i < r1; ++i) {
+        for (int k = 0; k < c1; ++k) {
+            double temp = A[i * c1 + k];
+            for (int j = 0; j < c2; ++j) {/*
+                cout << "C[" << i*c2+j << "] += ";
+                cout << "A[" << i*c1+k << "] * ";
+                cout << "B[" << k*c2+j << "]\n";*/
+                C[i * c2 + j] += temp * B[k * c2 + j];
+            }
+        }
+    }
+    /*
+    for(int i=0;i<(c2*r1);i++){
+        if(i%c2==0) cout << '\n';
+        cout << C[i] << " ";
+    } cout << '\n';*/
+}
+extern "C" void MatMul_ASM_();
+extern "C" void MatMul_SIMD_();
+
 //p.318
 
 
 int main(){
-    cout << " Prog  |  C++  |  ASM  |  SIMD\n";
-    cout << "------------------------------\n";
+    cout << " Prog   |  C++  |  ASM  |  SIMD\n";
+    cout << "-------------------------------\n";
  
-    cout << "Add:   |";
+    cout << "Add:    |";
     compare(add,Add_ASM_,Add_SIMD_);
-    cout << "Shift: |";
+    cout << "Shift:  |";
     compare(shift,Shift_ASM_,Shift_SIMD_);
-    cout << "Mult:  |";
+    cout << "Mult:   |";
     compare(mult,Mult_ASM_,Mult_SIMD_);
-    cout << "Dot:   |";
+    cout << "Dot:    |";
     compare(dot,Dot_ASM_,Dot_SIMD_);
+    cout << "MatMul: |";
+    compare(matmul,MatMul_ASM_,MatMul_SIMD_);
+    matmul();
 
     return 0;
 }

@@ -3,6 +3,8 @@
 
 .section __TEXT,__cstring,cstring_literals
   v8_fmt: .asciz "V2.8b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
+  v4_fmt: .asciz "V2.4h: [%3d, %3d, %3d, %3d]\n"
+  s2_fmt: .asciz "S2: [%3d, %3d, %3d, %3d]\n"
   b2_fmt: .asciz "B2: [%3d]\n"
 .text
 .global _print_V8b
@@ -69,6 +71,57 @@ _print_B2:
     bl      _printf
 
     add     sp, sp, 16
+    mov     w0, #0
+    ldp     x28, x30, [sp], #16
+    ret
+
+.global _print_S2
+_print_S2:
+    stp     x28, x30, [sp, #-16]!
+    mov     x28, sp
+    sub     sp, sp, 32
+
+    str     b2, [sp, #32]
+
+    ldrb    w1, [sp, #32]
+    str     x1, [sp, #0]
+    ldrb    w1, [sp, #33]
+    str     x1, [sp, #8]
+    ldrb    w1, [sp, #34]
+    str     x1, [sp, #16]
+    ldrb    w1, [sp, #35]
+    str     x1, [sp, #24]
+
+    adrp    x0, s2_fmt@PAGE
+    add     x0, x0, s2_fmt@PAGEOFF
+    bl      _printf
+
+    add     sp, sp, 32
+    mov     w0, #0
+    ldp     x28, x30, [sp], #16
+    ret
+
+.global _print_V4h
+_print_V4h:
+    stp     x28, x30, [sp, #-16]!
+    mov     x28, sp
+    sub     sp, sp, 80
+
+    str     d2, [sp, #64]
+
+    umov    w0, v2.h[0]
+    umov    w1, v2.h[1]
+    umov    w2, v2.h[2]
+    umov    w3, v2.h[3]
+
+    stp     x0, x1, [sp]        // arg 1 and arg 2
+    stp     x2, x3, [sp, #16]   // arg 3 and arg 4
+
+    adrp    x0, v4_fmt@PAGE
+    add     x0, x0, v4_fmt@PAGEOFF
+    bl      _printf
+
+    add     sp, sp, 80
     mov     w0, #0
     ldp     x28, x30, [sp], #16
     ret

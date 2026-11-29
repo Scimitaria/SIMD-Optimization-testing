@@ -1,6 +1,6 @@
 .text
 .align 4
-//Prints X2
+//Prints X19
 //X27 is array length
 .global _print
 _print:
@@ -19,6 +19,7 @@ _print:
   LDP X28, X30, [SP], 32
   RET
 
+//prints X2
 .global _itoa
 _itoa:
     SUB SP, SP, 32

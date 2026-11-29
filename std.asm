@@ -1,5 +1,6 @@
 .data
   c: .space 32
+  d: .space 16
 .text
   a: .word 4,2,5,8,6,3,7,1
   b: .word 9,5,2,3,7,8,4,6
@@ -24,6 +25,12 @@ _main:
   BL _Dot_ASM_
   BL _itoa
   BL _newline
+
+  BL _MatMul_ASM_
+  ADRP X19, d@PAGE
+  ADD  X19, X19, d@PAGEOFF
+  MOV X27, 16
+  BL _print
 
   MOV W0, 0 // exit status
   LDP X19, X20, [SP, 16]
@@ -100,4 +107,47 @@ _Dot_ASM_:
     ADD X12, X12, 4
     CMP X12, 32
     B.LT dot_loop
+  RET
+
+.global _MatMul_ASM_
+_MatMul_ASM_:
+    ADR  X9, a
+    ADR  X10, b
+    ADRP X11, d@PAGE
+    ADD  X11, X11, d@PAGEOFF
+    MOV  X12, 0//i
+
+  matmul_i_loop:
+    MOV X13, 0//k
+    matmul_k_loop:
+      // W0 = A[i*4 + k]
+      LSL  X15, X12, #2 // i * c1
+      ADD  X15, X15, X13
+      LDR  W0, [X9, X15, LSL #2]
+
+      MOV X14, 0//j
+      matmul_j_loop:
+        // W1 = B[k*2 + j]
+        LSL  X15, X13, #1  // k * c2
+        ADD  X15, X15, X14
+        LDR  W1, [X10, X15, LSL #2]
+
+        // C[i*2 + j] += W0 * W1
+        LSL  X15, X12, #1  // i * c2
+        ADD  X15, X15, X14
+        LDR  W2, [X11, X15, LSL #2]
+        MADD W2, W0, W1, W2  // W2 = W0*W1 + W2
+        STR  W2, [X11, X15, LSL #2]
+
+        ADD  X14, X14, #1
+        CMP  X14, #2  // j < c2
+        B.LT matmul_j_loop
+
+      ADD X13, X13, #1
+      CMP X13, #4  // k < c1
+      B.LT matmul_k_loop
+
+    ADD X12, X12, #1
+    CMP X12, #2
+    B.LT matmul_i_loop
   RET
