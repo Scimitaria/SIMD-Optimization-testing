@@ -1,8 +1,14 @@
 #include <iostream>
+#include <sstream>
 #include <iomanip>
+#include <fstream>
 #include <random>
 #include <chrono>
 using namespace std;
+
+#ifdef __OPTIMIZE__
+    std::stringstream ss;
+#endif
 
 //TODO: opt for time vs cycles
 uint64_t getCycles(){
@@ -21,6 +27,7 @@ auto time(Func func){
     nanoseconds t1 = clk::now();
     return std::chrono::duration<double, std::nano>(t1-t0).count() / N;
 }
+
 template <typename Func>
 void compare(Func cpp, Func assembly, Func simd){
     std::printf(" %5.1f | %5.1f | %5.1f\n", time(cpp), time(assembly), time(simd));
@@ -28,10 +35,14 @@ void compare(Func cpp, Func assembly, Func simd){
 }
 
 void add(){
-    double a[8] = {4,2,5,8,6,3,7,1};
-    double b[8] = {9,5,2,3,7,8,4,6};
-    double c[8];
+    int a[8] = {4,2,5,8,6,3,7,1};
+    int b[8] = {9,5,2,3,7,8,4,6};
+    int c[8];
     for(int i=0;i<8;i++) c[i]=a[i]+b[i];
+
+    #ifdef __OPTIMIZE__
+        ss << c;
+    #endif
 }
 extern "C" void Add_ASM_();
 extern "C" void Add_SIMD_();
@@ -41,6 +52,10 @@ void shift(){
     int b[8] = {3,6,2,4,2,3,1,5};
     int c[8];
     for(int i=0;i<8;i++) c[i]=a[i]<<b[i];
+
+    #ifdef __OPTIMIZE__
+        ss << c;
+    #endif
 }
 extern "C" void Shift_ASM_();
 extern "C" void Shift_SIMD_();
@@ -50,6 +65,10 @@ void mult(){
     int b[8] = {9,5,2,3,7,8,4,6};
     int c[8];
     for(int i=0;i<8;i++) c[i]=a[i]*b[i];
+
+    #ifdef __OPTIMIZE__
+        ss << c;
+    #endif
 }
 extern "C" void Mult_ASM_();
 extern "C" void Mult_SIMD_();
@@ -60,6 +79,10 @@ void dot(){
     //int c = std::inner_product(a.begin(), a.end(), b.begin(), 0.0);
     int c = 0;
     for(int i=0;i<8;i++) c+=a[i]*b[i];
+
+    #ifdef __OPTIMIZE__
+        ss << c;
+    #endif
 }
 extern "C" void Dot_ASM_();
 extern "C" void Dot_SIMD_();
@@ -93,6 +116,9 @@ void matmul_slow(){
         for (int val : row) std::cout << val << " ";
         std::cout << "\n";
     }*/
+    #ifdef __OPTIMIZE__
+        ss << C[0][0];
+    #endif
 }
 void matmul(){
     std::vector<int> A = {4,2,5,8,6,3,7,1};
@@ -121,6 +147,9 @@ void matmul(){
         if(i%c2==0) cout << '\n';
         cout << C[i] << " ";
     } cout << '\n';*/
+    #ifdef __OPTIMIZE__
+        ss << C[0];
+    #endif
 }
 extern "C" void MatMul_ASM_();
 extern "C" void MatMul_SIMD_();
@@ -131,7 +160,7 @@ extern "C" void MatMul_SIMD_();
 int main(){
     cout << " Prog   |  C++  |  ASM  |  SIMD\n";
     cout << "-------------------------------\n";
- 
+
     cout << "Add:    |";
     compare(add,Add_ASM_,Add_SIMD_);
     cout << "Shift:  |";
@@ -142,6 +171,12 @@ int main(){
     compare(dot,Dot_ASM_,Dot_SIMD_);
     cout << "MatMul: |";
     compare(matmul,MatMul_ASM_,MatMul_SIMD_);
+
+    #ifdef __OPTIMIZE__
+        auto str = ss.str();
+        volatile char sink = str[0]; // Forces buffer creation
+        (void)sink;
+    #endif
 
     return 0;
 }

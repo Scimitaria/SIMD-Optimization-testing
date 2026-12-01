@@ -95,7 +95,7 @@ _MatMul_SIMD_:
       LDR   H1, [X14], #2         // B[k][0], B[k][1]
       UXTL  V0.8H, V0.8B          // u8 -> u16
       UXTL  V1.8H, V1.8B          // via zero-extension
-      //V2 += V0 * V1
+      //V3 += V0 * V1
       UMLAL V3.4S, V0.4H, V1.4H   // u32 accumulate (lanes 0,1 used)
 
       ADD X15, X15, #1
