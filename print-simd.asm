@@ -4,7 +4,7 @@
 .section __TEXT,__cstring,cstring_literals
   v16_fmt: .asciz "V2.16b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
   v8_fmt: .asciz "V2.8b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
-  v4_fmt: .asciz "V2.4h: [%3d, %3d, %3d, %3d]\n"
+  v4_fmt: .asciz "V2.4s: [%3d, %3d, %3d, %3d]\n"
   s2_fmt: .asciz "S2: [%3d, %3d, %3d, %3d]\n"
   b2_fmt: .asciz "B2: [%3d]\n"
 .text
@@ -153,18 +153,18 @@ _print_S2:
     ldp     x28, x30, [sp], #16
     ret
 
-.global _print_V4h
-_print_V4h:
+.global _print_V4s
+_print_V4s:
     stp     x28, x30, [sp, #-16]!
     mov     x28, sp
     sub     sp, sp, 80
 
     str     d2, [sp, #64]
 
-    umov    w0, v2.h[0]
-    umov    w1, v2.h[1]
-    umov    w2, v2.h[2]
-    umov    w3, v2.h[3]
+    umov    w0, v2.s[0]
+    umov    w1, v2.s[1]
+    umov    w2, v2.s[2]
+    umov    w3, v2.s[3]
 
     stp     x0, x1, [sp]        // arg 1 and arg 2
     stp     x2, x3, [sp, #16]   // arg 3 and arg 4

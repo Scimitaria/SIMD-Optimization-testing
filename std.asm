@@ -145,17 +145,17 @@ _MinMax_ASM_:
 
 .global _MatMul_ASM_
 _MatMul_ASM_:
-    ADR  X9, a
-    ADR  X10, b
-    ADRP X11, d@PAGE
-    ADD  X11, X11, d@PAGEOFF
-    MOV  X12, 0//i
+  ADR  X9, a_16
+  ADR  X10, b_16
+  ADRP X11, d@PAGE
+  ADD  X11, X11, d@PAGEOFF
 
+  MOV  X12, 0//i
   matmul_i_loop:
     MOV X13, 0//k
     matmul_k_loop:
-      // W0 = A[i*4 + k]
-      LSL  X15, X12, #2 // i * c1
+      // W0 = A[i*8 + k]
+      LSL  X15, X12, #3 // i * c1
       ADD  X15, X15, X13
       LDR  W0, [X9, X15, LSL #2]
 
@@ -178,7 +178,7 @@ _MatMul_ASM_:
         B.LT matmul_j_loop
 
       ADD X13, X13, #1
-      CMP X13, #4  // k < c1
+      CMP X13, #8  // k < c1
       B.LT matmul_k_loop
 
     ADD X12, X12, #1

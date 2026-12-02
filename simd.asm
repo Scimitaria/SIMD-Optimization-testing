@@ -25,7 +25,7 @@ _main:
   BL _print_B2
 
   BL _MatMul_SIMD_
-  BL _print_V4h
+  BL _print_V4s
 
   MOV W0,0
   LDP X29, X30, [SP], 32
@@ -102,13 +102,13 @@ _MinMax_SIMD_:
 
 .global _MatMul_SIMD_
 _MatMul_SIMD_:
-    ADR  X9, a          // A
-    ADR  X10, b         // B
+    ADR  X9, a_16  // A
+    ADR  X10, b_16 // B
 
-    MOV  X12, #0        // i = 0
+    MOV  X12, #0 // i = 0
   matmul_i_loop:
     // A row pointer: A + i*4
-    ADD  X13, X9, X12, LSL #2
+    ADD  X13, X9, X12, LSL #3
     // Reset B pointer
     MOV  X14, X10
     // Initialize four SIMD accumulators
@@ -116,8 +116,7 @@ _MatMul_SIMD_:
 
     MOV  X15, #0        // k = 0
     matmul_k_loop:
-      //V0.8b = {A[0],A[0],A[0],A[0],A[0],A[0],A[0],A[0]}
-      LD1R  {V0.8B}, [X13], #1    // A[i][k] in every byte lane
+      LD1R  {V0.16B}, [X13], #1    // A[i][k] in every byte lane
       //H1 = {B[k][0],B[k][1]}
       LDR   H1, [X14], #2         // B[k][0], B[k][1]
       UXTL  V0.8H, V0.8B          // u8 -> u16
@@ -126,13 +125,11 @@ _MatMul_SIMD_:
       UMLAL V3.4S, V0.4H, V1.4H   // u32 accumulate (lanes 0,1 used)
 
       ADD X15, X15, #1
-      CMP X15, #4
+      CMP X15, #8
       B.LT matmul_k_loop
 
-    // Store C[i][0] and C[i][1]
-    XTN V3.4H, V3.4S
-    //V2 += V3
-    EXT V2.8B, V2.8B, V3.8B, #4
+    // V3.4S = { C[i][0], C[i][1], 0, 0 }
+    EXT V2.16B, V2.16B, V3.16B, #8
 
     ADD X12, X12, #1
     CMP X12, #2

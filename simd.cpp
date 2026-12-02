@@ -107,8 +107,8 @@ extern "C" void MinMax_SIMD_();
 
 void matmul_slow(){
     using Matrix = std::vector<std::vector<int>>;
-    Matrix A = {{4,2,5,8}, {6,3,7,1}};
-    Matrix B = {{9,5}, {2,3}, {7,8}, {4,6}};
+    Matrix A = {{4,2,5,8,6,3,7,1},{7,5,2,4,8,3,6,1}};
+    Matrix B = {{9,5}, {2,3}, {7,8},{4,6},{2,5},{3,4},{9,7},{8,6}};
 
     int r1 = A.size();
     int c1 = A[0].size();
@@ -139,12 +139,12 @@ void matmul_slow(){
     #endif
 }
 void matmul(){
-    std::vector<int> A = {4,2,5,8,6,3,7,1};
-    std::vector<int> B = {9,5,2,3,7,8,4,6};
+    std::vector<int> A = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    std::vector<int> B = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
 
     int r1 = 2;
-    int c1 = 4;
-    int r2 = 4;
+    int c1 = 8;
+    int r2 = 8;
     int c2 = 2;
 
     std::vector<int> C(c2*r1,0);
