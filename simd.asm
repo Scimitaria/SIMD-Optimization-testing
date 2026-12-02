@@ -7,13 +7,13 @@ _main:
   MOV X29, SP
 
   BL _Add_SIMD_
-  BL _print_V8b
+  BL _print_V16b
 
   BL _Shift_SIMD_
-  BL _print_V8b
+  BL _print_V16b
 
   BL _Mult_SIMD_
-  BL _print_V8b
+  BL _print_V16b
 
   BL _Dot_SIMD_
   BL _print_B2
@@ -34,55 +34,58 @@ _main:
 .global _Add_SIMD_
   a: .byte 4,2,5,8,6,3,7,1
   b: .byte 9,5,2,3,7,8,4,6
+  a_16: .byte 4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1
+  b_16: .byte 9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6
 _Add_SIMD_:
-    ADR X0,a
-    LD1 {V0.8b}, [X0]
-    ADR X0,b
-    LD1 {V1.8b}, [X0]
+    ADR X0,a_16
+    LD1 {V0.16b}, [X0]
+    ADR X0,b_16
+    LD1 {V1.16b}, [X0]
 
-    ADD V2.8b,V0.8b,V1.8b
+    ADD V2.16b,V0.16b,V1.16b
 
     RET
 
 .global _Shift_SIMD_
   s: .byte 3,6,2,4,2,3,1,5
+  s_16: .byte 3,6,2,4,2,3,1,5,4,1,2,4,1,5,3,7
 _Shift_SIMD_:
-    ADR X0,a
-    LD1 {V0.8b}, [X0]
-    ADR X0,s
-    LD1 {V1.8b}, [X0]
+    ADR X0,a_16
+    LD1 {V0.16b}, [X0]
+    ADR X0,s_16
+    LD1 {V1.16b}, [X0]
 
-    USHL V2.8b,V0.8b,V1.8b
+    USHL V2.16b,V0.16b,V1.16b
 
     RET
 
 .global _Mult_SIMD_
 _Mult_SIMD_:
-    ADR X0,a
-    LD1 {V0.8b}, [X0]
-    ADR X0,b
-    LD1 {V1.8b}, [X0]
+    ADR X0,a_16
+    LD1 {V0.16b}, [X0]
+    ADR X0,b_16
+    LD1 {V1.16b}, [X0]
 
-    MUL V2.8b,V0.8b,V1.8b
+    MUL V2.16b,V0.16b,V1.16b
 
     RET
 
 .global _Dot_SIMD_
 _Dot_SIMD_:
-    ADR X0,a
-    LD1 {V0.8b}, [X0]
-    ADR X0,b
-    LD1 {V1.8b}, [X0]
+    ADR X0,a_16
+    LD1 {V0.16b}, [X0]
+    ADR X0,s_16
+    LD1 {V1.16b}, [X0]
 
-    MUL V3.8b,V0.8b,V1.8b
-    ADDV B2,V3.8b
+    MUL V3.16b,V0.16b,V1.16b
+    ADDV B2,V3.16b
 
     RET
 
 .global _MinMax_SIMD_
 _MinMax_SIMD_:
-  ADR X0,a
-  LD1 {V3.8b}, [X0]
+  ADR X0,a_16
+  LD1 {V3.16b}, [X0]
 
   //for larger vectors, loop through and use these and UMAX/UMIN
   //MOV W0, 255
@@ -91,8 +94,9 @@ _MinMax_SIMD_:
 
   //these are relatively slow and should only be used at the end
   //still 'parallel' because they compare pairs at once
-  UMINV B8, V3.8b
-  UMAXV B9, V3.8b
+  //Log2(8) = 3
+  UMINV B8, V3.16b
+  UMAXV B9, V3.16b
 
   RET
 

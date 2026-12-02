@@ -1,9 +1,11 @@
 .data
-  c: .space 32
+  c: .space 64
   d: .space 16
 .text
   a: .word 4,2,5,8,6,3,7,1
   b: .word 9,5,2,3,7,8,4,6
+  a_16: .word 4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1
+  b_16: .word 9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6
 //.global _main
 _main:
   STP X29, X30, [SP, -32]!
@@ -13,7 +15,7 @@ _main:
   BL _Add_ASM_
   ADRP X19, c@PAGE
   ADD  X19, X19, c@PAGEOFF
-  MOV  X27, 32 //array length (8*4)
+  MOV  X27, 64 //array length (16*4)
   BL _print
 
   BL _Shift_ASM_
@@ -45,8 +47,8 @@ _main:
 
 .global _Add_ASM_
 _Add_ASM_:
-    ADR  X9, a
-    ADR  X10, b
+    ADR  X9, a_16
+    ADR  X10, b_16
     ADRP X11, c@PAGE
     ADD  X11, X11, c@PAGEOFF
     MOV  X12, 0
@@ -57,15 +59,16 @@ _Add_ASM_:
     ADD W2, W3, W4
     STR W2, [X11, X12]
     ADD X12, X12, 4
-    CMP X12, 32
+    CMP X12, 64
     B.LT add_loop
   RET
 
 .global _Shift_ASM_
   s: .word 3,6,2,4,2,3,1,5
+  s_16: .word 3,6,2,4,2,3,1,5,4,1,2,4,1,5,3,7
 _Shift_ASM_:
-    ADR  X9, a
-    ADR  X10, s
+    ADR  X9, a_16
+    ADR  X10, s_16
     ADRP X11, c@PAGE
     ADD  X11, X11, c@PAGEOFF
     MOV  X12, 0
@@ -76,14 +79,14 @@ _Shift_ASM_:
     LSL W2, W3, W4
     STR W2, [X11, X12]
     ADD X12, X12, 4
-    CMP X12, 32
+    CMP X12, 64
     B.LT shift_loop
   RET
 
 .global _Mult_ASM_
 _Mult_ASM_:
-    ADR  X9, a
-    ADR  X10, b
+    ADR  X9, a_16
+    ADR  X10, b_16
     ADRP X11, c@PAGE
     ADD  X11, X11, c@PAGEOFF
     MOV  X12, 0
@@ -94,14 +97,14 @@ _Mult_ASM_:
     MUL W2, W3, W4
     STR W2, [X11, X12]
     ADD X12, X12, 4
-    CMP X12, 32
+    CMP X12, 64
     B.LT mult_loop
   RET
 
 .global _Dot_ASM_
 _Dot_ASM_:
-    ADR  X9, a
-    ADR  X10, b
+    ADR  X9, a_16
+    ADR  X10, b_16
     MOV  X12, 0
     MOV  X2, 0
 
@@ -111,13 +114,13 @@ _Dot_ASM_:
     MUL W5, W3, W4
     ADD W2, W2, W5
     ADD X12, X12, 4
-    CMP X12, 32
+    CMP X12, 64
     B.LT dot_loop
   RET
 
 .global _MinMax_ASM_
 _MinMax_ASM_:
-  ADR X0, a
+  ADR X0, a_16
   MOV X4, 255 // min
   MOV X5, 0  // max
 
@@ -136,7 +139,7 @@ _MinMax_ASM_:
     MOV X5, X6
 
     ADD X1,X1,4
-    CMP X1,32
+    CMP X1,64
     B.LT minmax_loop
   RET
 

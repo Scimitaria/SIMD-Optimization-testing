@@ -2,11 +2,63 @@
 .align 4
 
 .section __TEXT,__cstring,cstring_literals
+  v16_fmt: .asciz "V2.16b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
   v8_fmt: .asciz "V2.8b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
   v4_fmt: .asciz "V2.4h: [%3d, %3d, %3d, %3d]\n"
   s2_fmt: .asciz "S2: [%3d, %3d, %3d, %3d]\n"
   b2_fmt: .asciz "B2: [%3d]\n"
 .text
+.global _print_V16b
+_print_V16b:
+    stp     x28, x30, [sp, #-16]!
+    mov     x28, sp
+
+    sub     sp, sp, 144
+
+    str     q2, [sp, 128]
+
+    ldrb    w1, [sp, 128]
+    str     x1, [sp, #0]
+    ldrb    w1, [sp, 129]
+    str     x1, [sp, #8]
+    ldrb    w1, [sp, 130]
+    str     x1, [sp, #16]
+    ldrb    w1, [sp, 131]
+    str     x1, [sp, #24]
+    ldrb    w1, [sp, 132]
+    str     x1, [sp, #32]
+    ldrb    w1, [sp, 133]
+    str     x1, [sp, #40]
+    ldrb    w1, [sp, 134]
+    str     x1, [sp, #48]
+    ldrb    w1, [sp, 135]
+    str     x1, [sp, #56]
+    ldrb    w1, [sp, 136]
+    str     x1, [sp, #64]
+    ldrb    w1, [sp, 137]
+    str     x1, [sp, #72]
+    ldrb    w1, [sp, 138]
+    str     x1, [sp, #80]
+    ldrb    w1, [sp, 139]
+    str     x1, [sp, #88]
+    ldrb    w1, [sp, 140]
+    str     x1, [sp, #96]
+    ldrb    w1, [sp, 141]
+    str     x1, [sp, 104]
+    ldrb    w1, [sp, 142]
+    str     x1, [sp, 112]
+    ldrb    w1, [sp, 143]
+    str     x1, [sp, 120]
+
+    adrp    x0, v16_fmt@PAGE
+    add     x0, x0, v16_fmt@PAGEOFF
+    bl      _printf
+
+    add     sp, sp, 144
+
+    mov     w0, #0
+    ldp     x28, x30, [sp], #16
+    ret
 .global _print_V8b
 _print_V8b:
     // Save frame pointer and link register (16-byte aligned)

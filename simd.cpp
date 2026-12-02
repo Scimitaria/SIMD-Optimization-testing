@@ -10,8 +10,6 @@ using namespace std;
     using EvalFn = double (*)(Func);
     EvalFn eval = true ? static_cast<EvalFn>(cycles) : static_cast<EvalFn>(time);
 
-    some of these can use 16b instead of 8
-
     can shortcut ifdef by eliminating the -O2 component flag that flattens void functions
 */
 #ifdef __OPTIMIZE__
@@ -38,10 +36,10 @@ void compare(Func cpp, Func assembly, Func simd){
 }
 
 void add(){
-    int a[8] = {4,2,5,8,6,3,7,1};
-    int b[8] = {9,5,2,3,7,8,4,6};
-    int c[8];
-    for(int i=0;i<8;i++) c[i]=a[i]+b[i];
+    int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    int b[16] = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
+    int c[16];
+    for(int i=0;i<16;i++) c[i]=a[i]+b[i];
 
     #ifdef __OPTIMIZE__
         ss << c;
@@ -51,10 +49,10 @@ extern "C" void Add_ASM_();
 extern "C" void Add_SIMD_();
 
 void shift(){
-    int a[8] = {4,2,5,8,6,3,7,1};
-    int b[8] = {3,6,2,4,2,3,1,5};
-    int c[8];
-    for(int i=0;i<8;i++) c[i]=a[i]<<b[i];
+    int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    int b[16] = {3,6,2,4,2,3,1,5,4,1,2,4,1,5,3,7};
+    int c[16];
+    for(int i=0;i<16;i++) c[i]=a[i]<<b[i];
 
     #ifdef __OPTIMIZE__
         ss << c;
@@ -64,10 +62,10 @@ extern "C" void Shift_ASM_();
 extern "C" void Shift_SIMD_();
 
 void mult(){
-    int a[8] = {4,2,5,8,6,3,7,1};
-    int b[8] = {9,5,2,3,7,8,4,6};
-    int c[8];
-    for(int i=0;i<8;i++) c[i]=a[i]*b[i];
+    int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    int b[16] = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
+    int c[16];
+    for(int i=0;i<16;i++) c[i]=a[i]*b[i];
 
     #ifdef __OPTIMIZE__
         ss << c;
@@ -77,11 +75,11 @@ extern "C" void Mult_ASM_();
 extern "C" void Mult_SIMD_();
 
 void dot(){
-    int a[8] = {4,2,5,8,6,3,7,1};
-    int b[8] = {9,5,2,3,7,8,4,6};
+    int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    int b[16] = {3,6,2,4,2,3,1,5,4,1,2,4,1,5,3,7};
     //int c = std::inner_product(a.begin(), a.end(), b.begin(), 0.0);
     int c = 0;
-    for(int i=0;i<8;i++) c+=a[i]*b[i];
+    for(int i=0;i<16;i++) c+=a[i]*b[i];
 
     #ifdef __OPTIMIZE__
         ss << c;
@@ -91,14 +89,18 @@ extern "C" void Dot_ASM_();
 extern "C" void Dot_SIMD_();
 
 void MinMax(){
-    int a[8] = {4,2,5,8,6,3,7,1};
+    int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
     int in=255, ax=0;
     int e;
-    for(int i=0;i<8;i++){
+    for(int i=0;i<16;i++){
         e=a[i];
         if(e<in) in=e;
         if(e>ax) ax=e;
     }
+
+    #ifdef __OPTIMIZE__
+        ss << in << ax;
+    #endif
 }
 extern "C" void MinMax_ASM_();
 extern "C" void MinMax_SIMD_();
@@ -170,7 +172,10 @@ void matmul(){
 extern "C" void MatMul_ASM_();
 extern "C" void MatMul_SIMD_();
 
-//p.322
+//p.356
+//arithmetic mean, p.160
+//image thresholding, p.166, 322
+//matrices, p.201, 265, 290
 
 
 int main(){
