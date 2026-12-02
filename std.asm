@@ -24,6 +24,12 @@ _main:
 
   BL _Dot_ASM_
   BL _itoa
+
+  BL _MinMax_ASM_
+  MOV X2,X4
+  BL _itoa
+  MOV X2,X5
+  BL _itoa
   BL _newline
 
   BL _MatMul_ASM_
@@ -107,6 +113,31 @@ _Dot_ASM_:
     ADD X12, X12, 4
     CMP X12, 32
     B.LT dot_loop
+  RET
+
+.global _MinMax_ASM_
+_MinMax_ASM_:
+  ADR X0, a
+  MOV X4, 255 // min
+  MOV X5, 0  // max
+
+  MOV X1, 0
+  minmax_loop:
+    LDR W6, [X0, X1] //X6 = a[X1]
+
+    //update min
+    CMP X6, X4
+    B.GE 8
+    MOV X4, X6
+
+    //update max
+    CMP X6, X5
+    B.LE 8
+    MOV X5, X6
+
+    ADD X1,X1,4
+    CMP X1,32
+    B.LT minmax_loop
   RET
 
 .global _MatMul_ASM_

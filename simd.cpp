@@ -1,27 +1,30 @@
 #include <iostream>
 #include <sstream>
 #include <iomanip>
-#include <fstream>
 #include <random>
 #include <chrono>
 using namespace std;
 
+/*TODO:
+    can use 3rd-party libraries to benchmark cycle count:
+    using EvalFn = double (*)(Func);
+    EvalFn eval = true ? static_cast<EvalFn>(cycles) : static_cast<EvalFn>(time);
+
+    some of these can use 16b instead of 8
+
+    can shortcut ifdef by eliminating the -O2 component flag that flattens void functions
+*/
 #ifdef __OPTIMIZE__
     std::stringstream ss;
 #endif
 
-//TODO: opt for time vs cycles
-uint64_t getCycles(){
-    uint64_t cycles;
-    asm volatile("mrs %0, cntvct_el0" : "=r"(cycles));
-    return cycles;
-}
 
 template <typename Func>
-auto time(Func func){
+double time(Func func){
     using nanoseconds = std::chrono::time_point<std::chrono::steady_clock>;
     using clk = std::chrono::steady_clock;
     constexpr int N = 10'000'000;
+    func(); //warmup
     nanoseconds t0 = clk::now();
     for(int i=0;i<N;i++) func();
     nanoseconds t1 = clk::now();
@@ -86,6 +89,19 @@ void dot(){
 }
 extern "C" void Dot_ASM_();
 extern "C" void Dot_SIMD_();
+
+void MinMax(){
+    int a[8] = {4,2,5,8,6,3,7,1};
+    int in=255, ax=0;
+    int e;
+    for(int i=0;i<8;i++){
+        e=a[i];
+        if(e<in) in=e;
+        if(e>ax) ax=e;
+    }
+}
+extern "C" void MinMax_ASM_();
+extern "C" void MinMax_SIMD_();
 
 void matmul_slow(){
     using Matrix = std::vector<std::vector<int>>;
@@ -154,7 +170,7 @@ void matmul(){
 extern "C" void MatMul_ASM_();
 extern "C" void MatMul_SIMD_();
 
-//p.318
+//p.322
 
 
 int main(){
@@ -169,6 +185,8 @@ int main(){
     compare(mult,Mult_ASM_,Mult_SIMD_);
     cout << "Dot:    |";
     compare(dot,Dot_ASM_,Dot_SIMD_);
+    cout << "MinMax: |";
+    compare(MinMax,MinMax_ASM_,MinMax_SIMD_);
     cout << "MatMul: |";
     compare(matmul,MatMul_ASM_,MatMul_SIMD_);
 
@@ -177,6 +195,5 @@ int main(){
         volatile char sink = str[0]; // Forces buffer creation
         (void)sink;
     #endif
-
     return 0;
 }

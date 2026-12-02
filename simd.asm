@@ -18,6 +18,12 @@ _main:
   BL _Dot_SIMD_
   BL _print_B2
 
+  BL _MinMax_SIMD_
+  MOV V2.b[0], V8.b[0]
+  BL _print_B2
+  MOV V2.b[0], V9.b[0]
+  BL _print_B2
+
   BL _MatMul_SIMD_
   BL _print_V4h
 
@@ -72,6 +78,23 @@ _Dot_SIMD_:
     ADDV B2,V3.8b
 
     RET
+
+.global _MinMax_SIMD_
+_MinMax_SIMD_:
+  ADR X0,a
+  LD1 {V3.8b}, [X0]
+
+  //for larger vectors, loop through and use these and UMAX/UMIN
+  //MOV W0, 255
+  //DUP V3.8b, W0 //min
+  //EOR V4.8b, V4.8b, V4.8b //max
+
+  //these are relatively slow and should only be used at the end
+  //still 'parallel' because they compare pairs at once
+  UMINV B8, V3.8b
+  UMAXV B9, V3.8b
+
+  RET
 
 .global _MatMul_SIMD_
 _MatMul_SIMD_:

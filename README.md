@@ -6,7 +6,7 @@ Comparing runtimes between regular and SIMD ARM64 operations
 SIMD (Single Instruction, Multiple Data) is a form of single-core parallel processing in assembly.
 Basically, a large register can pretend to be a bunch of small registers in a trench coat, eg:  
 ```asm
-//V0 (128 bits), represented as V0.16b (16 1-byte registers):
+V0 (128 bits), represented as V0.16b (16 1-byte registers):
 |==|==|==|==|==|==|==|==|==|==|==|==|==|==|==|==|
 ```
 
