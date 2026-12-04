@@ -172,6 +172,23 @@ void matmul(){
 extern "C" void MatMul_ASM_();
 extern "C" void MatMul_SIMD_();
 
+void sort(){
+    int a[16] = {7,3,15,4,37,8,65,2,54,29,38,28,56,69,42,11};
+    int ret[16];
+    int e1,rank;
+    for(int i=0;i<16;i++){
+        rank=0;
+        e1=a[i];
+        for(int j=0;j<16;j++) if(e1>a[j]) rank++;
+        ret[rank]=e1;
+    }
+    #ifdef __OPTIMIZE__
+        ss << ret[0];
+    #endif
+}
+extern "C" void Sort_ASM_();
+extern "C" void Sort_SIMD_();
+
 //p.356
 //arithmetic mean, p.160
 //image thresholding, p.166, 322
@@ -194,6 +211,8 @@ int main(){
     compare(MinMax,MinMax_ASM_,MinMax_SIMD_);
     cout << "MatMul: |";
     compare(matmul,MatMul_ASM_,MatMul_SIMD_);
+    cout << "Sort:   |";
+    compare(sort,Sort_ASM_,Sort_SIMD_);
 
     #ifdef __OPTIMIZE__
         auto str = ss.str();

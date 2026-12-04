@@ -24,6 +24,9 @@ _main:
   MOV V2.b[0], V9.b[0]
   BL _print_B2
 
+  BL _Sort_SIMD_
+  BL _print_V16b
+
   BL _MatMul_SIMD_
   BL _print_V4s
 
@@ -97,6 +100,45 @@ _MinMax_SIMD_:
   //Log2(8) = 3
   UMINV B8, V3.16b
   UMAXV B9, V3.16b
+
+  RET
+
+.global _Sort_SIMD_
+  c_16: .byte 7,3,15,4,37,8,65,2,54,29,38,28,56,69,42,11
+_Sort_SIMD_:
+  ADR X0,c_16
+  LD1 {V0.16b}, [X0] //arr
+  EOR V1.16b, V1.16b, V1.16b //rank
+  
+  MOV W0, 0//i
+  rank_loop:
+    //fill V4.16b with c_16[i]
+    DUP V3.16b, W0
+    TBL V4.16b, {V0.16b}, V3.16b
+
+    //store ranks in V1
+    CMGT V5.16b, V0.16b, V4.16b
+    SUB V1.16b, V1.16b, V5.16b
+
+    ADD W0, W0, 1
+    CMP W0, 16
+    B.LT rank_loop
+
+  EOR V2.16b, V2.16b, V2.16b
+  MOV W0, 0//k
+  place_loop:
+    //Fill V4 with 1 where rank == k
+    DUP V3.16b, W0
+    CMEQ V4.16b, V1.16b, V3.16b
+    //Store the element that matches K in B5
+    AND V4.16b, V4.16b, V0.16b
+    UMAXV B5, V4.16b
+    //Shift V2 down and append B5
+    EXT V2.16b, V2.16b, V5.16b, #1
+
+    ADD W0, W0, 1
+    CMP W0, 16
+    B.LT place_loop
 
   RET
 

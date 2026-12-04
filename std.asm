@@ -1,6 +1,7 @@
 .data
   c: .space 64
   d: .space 16
+  ret: .space 64
 .text
   a: .word 4,2,5,8,6,3,7,1
   b: .word 9,5,2,3,7,8,4,6
@@ -33,6 +34,9 @@ _main:
   MOV X2,X5
   BL _itoa
   BL _newline
+
+  BL _Sort_ASM_
+  BL _print
 
   BL _MatMul_ASM_
   ADRP X19, d@PAGE
@@ -141,6 +145,40 @@ _MinMax_ASM_:
     ADD X1,X1,4
     CMP X1,64
     B.LT minmax_loop
+  RET
+
+.global _Sort_ASM_
+  d_16: .word 7,3,15,4,37,8,65,2,54,29,38,28,56,69,42,11
+_Sort_ASM_:
+  ADR X0,d_16
+  ADRP X19, ret@PAGE
+  ADD  X19, X19, ret@PAGEOFF
+
+  MOV X3,0 //i
+  sort_i_loop:
+    MOV X1, 0 //rank
+    LDR W5, [X0, X3]
+
+    MOV X4, 0 //j
+    sort_j_loop:
+      LDR W6, [X0, X4]
+
+      //compute rank
+      CMP W5, W6
+      B.LE 8
+      ADD X1, X1, 4
+
+      ADD X4, X4, 4
+      CMP X4, 64
+      B.LT sort_j_loop
+
+    //store ranked value
+    STR W5, [X19, X1]
+
+    ADD X3, X3, 4
+    CMP X3, 64
+    B.LT sort_i_loop
+
   RET
 
 .global _MatMul_ASM_
