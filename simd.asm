@@ -1,7 +1,7 @@
 .align 4
 
 .text
-//.global _main
+//s.global _main
 _main:
   STP X29, X30, [SP, -32]!
   MOV X29, SP
@@ -17,6 +17,9 @@ _main:
 
   BL _Dot_SIMD_
   BL _print_B2
+
+  BL _Cor_SIMD_
+  BL _print_S2
 
   BL _MinMax_SIMD_
   MOV V2.b[0], V8.b[0]
@@ -80,6 +83,12 @@ _Dot_SIMD_:
     ADR X0,s_16
     LD1 {V1.16b}, [X0]
 
+    /* Builtin:
+      MOVI V3.4s, 0
+      UDOT V3.4s,V0.16b,V1.16b
+      ADDV S2, V3.4s
+    */
+
     MUL V3.16b,V0.16b,V1.16b
     ADDV B2,V3.16b
 
@@ -100,6 +109,93 @@ _MinMax_SIMD_:
   //Log2(8) = 3
   UMINV B8, V3.16b
   UMAXV B9, V3.16b
+
+  RET
+
+.global _Cor_SIMD_
+_Cor_SIMD_:
+  ADR X0, a_16
+  LD1  {V0.16b}, [X0] // 16 x values, 8-bit
+  ADR X0, b_16
+  LD1  {V2.16b}, [X0] // 16 y values, 8-bit
+
+  SADDLV H4, V0.16b
+  SMOV   W1, V4.H[0] // sum_x
+  SADDLV H4, V2.16b
+  SMOV   W2, V4.H[0] // sum_y
+
+  SMULL  V4.8h, V0.8b,  V0.8b
+  SMULL2 V5.8h, V0.16b, V0.16b
+  SADDLV S4, V4.8h
+  SADDLV S5, V5.8h
+  ADD    V4.2s, V4.2s, V5.2s
+  FMOV   W3, S4 // sum_xx
+
+  SMULL  V5.8h, V2.8b,  V2.8b
+  SMULL2 V6.8h, V2.16b, V2.16b
+  SADDLV S5, V5.8h
+  SADDLV S6, V6.8h
+  ADD    V5.2s, V5.2s, V6.2s
+  FMOV   W4, S5 // sum_yy
+
+  SMULL  V6.8h, V0.8b,  V2.8b
+  SMULL2 V7.8h, V0.16b, V2.16b
+  SADDLV S6, V6.8h
+  SADDLV S7, V7.8h
+  ADD    V6.2s, V6.2s, V7.2s
+  FMOV   W5, S6 // sum_xy
+
+  LSL    W6, W5, #4     // 16*sum_xy
+  MSUB   W6, W1, W2, W6 //   - sum_x*sum_y (rho numerator)
+  LSL    W7, W3, #4     // 16*sum_xx
+  MSUB   W7, W1, W1, W7 //   - sum_x^2
+  LSL    W8, W4, #4     // 16*sum_yy
+  MSUB   W8, W2, W2, W8 //   - sum_y^2
+
+  SCVTF  S0, W6 // rho numerator
+  SCVTF  S1, W7
+  SCVTF  S3, W8
+  FSQRT  S1, S1
+  FSQRT  S3, S3
+  FMUL   S1, S1, S3  // rho denominator
+  FDIV   S2, S0, S1  // rho
+  RET
+
+.global _MatMul_SIMD_
+_MatMul_SIMD_:
+    //Could also use UMMLA on higher architectures
+    ADR  X9, a_16  // A
+    ADR  X10, b_16 // B
+
+    MOV  X12, #0 // i = 0
+  matmul_i_loop:
+    // A row pointer: A + i*4
+    ADD  X13, X9, X12, LSL #3
+    // Reset B pointer
+    MOV  X14, X10
+    // Initialize four SIMD accumulators
+    MOVI V3.4S, #0
+
+    MOV  X15, #0        // k = 0
+    matmul_k_loop:
+      LD1R  {V0.16B}, [X13], #1    // A[i][k] in every byte lane
+      //H1 = {B[k][0],B[k][1]}
+      LDR   H1, [X14], #2         // B[k][0], B[k][1]
+      UXTL  V0.8H, V0.8B          // u8 -> u16
+      UXTL  V1.8H, V1.8B          // via zero-extension
+      //V3 += V0 * V1
+      UMLAL V3.4S, V0.4H, V1.4H   // u32 accumulate (lanes 0,1 used)
+
+      ADD X15, X15, #1
+      CMP X15, #8
+      B.LT matmul_k_loop
+
+    // V3.4S = { C[i][0], C[i][1], 0, 0 }
+    EXT V2.16B, V2.16B, V3.16B, #8
+
+    ADD X12, X12, #1
+    CMP X12, #2
+    B.LT matmul_i_loop
 
   RET
 
@@ -139,42 +235,5 @@ _Sort_SIMD_:
     ADD W0, W0, 1
     CMP W0, 16
     B.LT place_loop
-
-  RET
-
-.global _MatMul_SIMD_
-_MatMul_SIMD_:
-    ADR  X9, a_16  // A
-    ADR  X10, b_16 // B
-
-    MOV  X12, #0 // i = 0
-  matmul_i_loop:
-    // A row pointer: A + i*4
-    ADD  X13, X9, X12, LSL #3
-    // Reset B pointer
-    MOV  X14, X10
-    // Initialize four SIMD accumulators
-    MOVI V3.4S, #0
-
-    MOV  X15, #0        // k = 0
-    matmul_k_loop:
-      LD1R  {V0.16B}, [X13], #1    // A[i][k] in every byte lane
-      //H1 = {B[k][0],B[k][1]}
-      LDR   H1, [X14], #2         // B[k][0], B[k][1]
-      UXTL  V0.8H, V0.8B          // u8 -> u16
-      UXTL  V1.8H, V1.8B          // via zero-extension
-      //V3 += V0 * V1
-      UMLAL V3.4S, V0.4H, V1.4H   // u32 accumulate (lanes 0,1 used)
-
-      ADD X15, X15, #1
-      CMP X15, #8
-      B.LT matmul_k_loop
-
-    // V3.4S = { C[i][0], C[i][1], 0, 0 }
-    EXT V2.16B, V2.16B, V3.16B, #8
-
-    ADD X12, X12, #1
-    CMP X12, #2
-    B.LT matmul_i_loop
 
   RET

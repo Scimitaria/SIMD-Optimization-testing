@@ -25,6 +25,9 @@ _main:
   BL _Mult_ASM_
   BL _print
 
+  BL _Cor_ASM_
+  BL _itoa_FP
+
   BL _Dot_ASM_
   BL _itoa
 
@@ -147,37 +150,52 @@ _MinMax_ASM_:
     B.LT minmax_loop
   RET
 
-.global _Sort_ASM_
-  d_16: .word 7,3,15,4,37,8,65,2,54,29,38,28,56,69,42,11
-_Sort_ASM_:
-  ADR X0,d_16
-  ADRP X19, ret@PAGE
-  ADD  X19, X19, ret@PAGEOFF
+.global _Cor_ASM_
+_Cor_ASM_:
+  ADR  X3, a_16
+  ADR  X4, b_16
 
-  MOV X3,0 //i
-  sort_i_loop:
-    MOV X1, 0 //rank
-    LDR W5, [X0, X3]
+  FMOV S0, 0.0 //sum_x
+  FMOV S1, 0.0 //sum_y
+  FMOV S2, 0.0 //sum_xx
+  FMOV S3, 0.0 //sum_yy
+  FMOV S4, 0.0 //sum_xy
 
-    MOV X4, 0 //j
-    sort_j_loop:
-      LDR W6, [X0, X4]
+  FMOV S5, 16.0 //n
 
-      //compute rank
-      CMP W5, W6
-      B.LE 8
-      ADD X1, X1, 4
+  MOV X0, 0 //i
+  cor_loop:
+    LDR W1, [X3, X0]
+    SCVTF S6, W1 //x[i]
+    LDR W2, [X4, X0]
+    SCVTF S7, W2 //y[i]
 
-      ADD X4, X4, 4
-      CMP X4, 64
-      B.LT sort_j_loop
+    FADD  S0, S0, S6
+    FADD  S1, S1, S7
+    FMADD S2, S6, S6, S2
+    FMADD S3, S7, S7, S3
+    FMADD S4, S6, S7, S4
 
-    //store ranked value
-    STR W5, [X19, X1]
+    ADD X0, X0, 4
+    CMP X0, 64
+    B.LT cor_loop
+  
+  FMUL S4, S4, S5 // 16 * sum(xy)
+  FMUL S8, S0, S1 // sum(x) * sum(y)
+  FSUB S4, S4, S8 // rho numerator
 
-    ADD X3, X3, 4
-    CMP X3, 64
-    B.LT sort_i_loop
+  FMUL S2, S2, S5 // 16 * sum(xx)
+  FMUL S0, S0, S0 // sum(x) * sum(x)
+  FSUB S0, S2, S0 // 16 * sum(xx) - sum(x) * sum(x)
+  FSQRT S0, S0 // sqrt(16 * sum(xx) - sum(x) * sum(x))
+
+  FMUL S3, S3, S5 // 16 * sum(yy)
+  FMUL S1, S1, S1 // sum(y) * sum(y)
+  FSUB S1, S3, S1 // 16 * sum(yy) - sum(y) * sum(y)
+  FSQRT S1, S1 // sqrt(16 * sum(yy) - sum(y) * sum(y))
+
+  FMUL S0, S0, S1 // rho denominator
+  FDIV S2, S4, S0 // rho
 
   RET
 
@@ -222,4 +240,38 @@ _MatMul_ASM_:
     ADD X12, X12, #1
     CMP X12, #2
     B.LT matmul_i_loop
+  RET
+
+.global _Sort_ASM_
+  d_16: .word 7,3,15,4,37,8,65,2,54,29,38,28,56,69,42,11
+_Sort_ASM_:
+  ADR X0,d_16
+  ADRP X19, ret@PAGE
+  ADD  X19, X19, ret@PAGEOFF
+
+  MOV X3,0 //i
+  sort_i_loop:
+    MOV X1, 0 //rank
+    LDR W5, [X0, X3]
+
+    MOV X4, 0 //j
+    sort_j_loop:
+      LDR W6, [X0, X4]
+
+      //compute rank
+      CMP W5, W6
+      B.LE 8
+      ADD X1, X1, 4
+
+      ADD X4, X4, 4
+      CMP X4, 64
+      B.LT sort_j_loop
+
+    //store ranked value
+    STR W5, [X19, X1]
+
+    ADD X3, X3, 4
+    CMP X3, 64
+    B.LT sort_i_loop
+
   RET

@@ -5,7 +5,8 @@
   v16_fmt: .asciz "V2.16b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
   v8_fmt: .asciz "V2.8b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
   v4_fmt: .asciz "V2.4s: [%3d, %3d, %3d, %3d]\n"
-  s2_fmt: .asciz "S2: [%3d, %3d, %3d, %3d]\n"
+  s4_fmt: .asciz "S2.4b: [%3d, %3d, %3d, %3d]\n"
+  s2_fmt: .asciz "S2: [%.7f]\n"
   b2_fmt: .asciz "B2: [%3d]\n"
 .text
 .global _print_V16b
@@ -131,6 +132,24 @@ _print_B2:
 _print_S2:
     stp     x28, x30, [sp, #-16]!
     mov     x28, sp
+    sub     sp, sp, 16
+
+    fcvt    d0, s2
+    str     d0, [sp]
+
+    adrp    x0, s2_fmt@PAGE
+    add     x0, x0, s2_fmt@PAGEOFF
+    bl      _printf
+
+    add     sp, sp, 16
+    mov     w0, #0
+    ldp     x28, x30, [sp], #16
+    RET
+
+.global _print_S4b
+_print_S4b:
+    stp     x28, x30, [sp, #-16]!
+    mov     x28, sp
     sub     sp, sp, 32
 
     str     b2, [sp, #32]
@@ -144,8 +163,8 @@ _print_S2:
     ldrb    w1, [sp, #35]
     str     x1, [sp, #24]
 
-    adrp    x0, s2_fmt@PAGE
-    add     x0, x0, s2_fmt@PAGEOFF
+    adrp    x0, s4_fmt@PAGE
+    add     x0, x0, s4_fmt@PAGEOFF
     bl      _printf
 
     add     sp, sp, 32

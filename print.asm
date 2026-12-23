@@ -1,5 +1,7 @@
-.text
 .align 4
+.section __TEXT,__cstring,cstring_literals
+  s2_fmt: .asciz "%.7f\n"
+.text
 //Prints X19
 //X27 is array length
 .global _print
@@ -53,6 +55,25 @@ _itoa:
         ADD SP, SP, 32
         RET
     
+//prints S2
+.global _itoa_FP
+_itoa_FP:
+    stp     x28, x30, [sp, #-16]!
+    mov     x28, sp
+    sub     sp, sp, 16
+
+    fcvt    d0, s2
+    str     d0, [sp]
+
+    adrp    x0, s2_fmt@PAGE
+    add     x0, x0, s2_fmt@PAGEOFF
+    bl      _printf
+
+    add     sp, sp, 16
+    mov     w0, #0
+    ldp     x28, x30, [sp], #16
+    RET
+
 .global _newline
 _newline:
     SUB SP,SP,16

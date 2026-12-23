@@ -32,9 +32,10 @@ double time(Func func){
 template <typename Func>
 void compare(Func cpp, Func assembly, Func simd){
     std::printf(" %5.1f | %5.1f | %5.1f\n", time(cpp), time(assembly), time(simd));
-    return;
 }
 
+//C++ and ASM are O(N)
+//SIMD is O(1)
 void add(){
     int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
     int b[16] = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
@@ -48,6 +49,8 @@ void add(){
 extern "C" void Add_ASM_();
 extern "C" void Add_SIMD_();
 
+//C++ and ASM are O(N)
+//SIMD is O(1)
 void shift(){
     int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
     int b[16] = {3,6,2,4,2,3,1,5,4,1,2,4,1,5,3,7};
@@ -61,6 +64,8 @@ void shift(){
 extern "C" void Shift_ASM_();
 extern "C" void Shift_SIMD_();
 
+//C++ and ASM are O(N)
+//SIMD is O(1)
 void mult(){
     int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
     int b[16] = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
@@ -74,6 +79,8 @@ void mult(){
 extern "C" void Mult_ASM_();
 extern "C" void Mult_SIMD_();
 
+//C++ and ASM are O(N)
+//SIMD is O(1)
 void dot(){
     int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
     int b[16] = {3,6,2,4,2,3,1,5,4,1,2,4,1,5,3,7};
@@ -88,7 +95,9 @@ void dot(){
 extern "C" void Dot_ASM_();
 extern "C" void Dot_SIMD_();
 
-void MinMax(){
+//C++ and ASM are O(N)
+//SIMD is O(Log(N))
+void minmax(){
     int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
     int in=255, ax=0;
     int e;
@@ -105,6 +114,35 @@ void MinMax(){
 extern "C" void MinMax_ASM_();
 extern "C" void MinMax_SIMD_();
 
+//C++ and ASM are O(N)
+//SIMD is O(N)
+void cor(){
+    vector<double> x = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    vector<double> y = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
+
+    float sum_x=0, sum_y=0, sum_xx=0, sum_yy=0, sum_xy=0;
+
+    for(int i=0; i<16; i++){
+        sum_x+=x[i];
+        sum_y+=y[i];
+        sum_xx+=x[i]*x[i];
+        sum_yy+=y[i]*y[i];
+        sum_xy+=x[i]*y[i];
+    }
+
+    float rho = (16*sum_xy - sum_x*sum_y) / (sqrt(16*sum_xx - sum_x*sum_x) * sqrt(16*sum_yy - sum_y*sum_y));
+
+    #ifdef __OPTIMIZE__
+        ss << rho;
+    #endif
+}
+extern "C" void Cor_ASM_();
+extern "C" void Cor_SIMD_();
+
+//C++ and ASM are O(N^3)
+//Linear flattening optimizes caching and pointers, not time complexity
+//Note that N here is smaller than in the previous functions
+//SIMD is also O(N^3), but divided by block size
 void matmul_slow(){
     using Matrix = std::vector<std::vector<int>>;
     Matrix A = {{4,2,5,8,6,3,7,1},{7,5,2,4,8,3,6,1}};
@@ -151,7 +189,7 @@ void matmul(){
 
     for (int i = 0; i < r1; ++i) {
         for (int k = 0; k < c1; ++k) {
-            double temp = A[i * c1 + k];
+            int temp = A[i * c1 + k];
             for (int j = 0; j < c2; ++j) {/*
                 cout << "C[" << i*c2+j << "] += ";
                 cout << "A[" << i*c1+k << "] * ";
@@ -172,6 +210,8 @@ void matmul(){
 extern "C" void MatMul_ASM_();
 extern "C" void MatMul_SIMD_();
 
+//C++ and ASM are O(N^2)
+//SIMD is O(N)
 void sort(){
     int a[16] = {7,3,15,4,37,8,65,2,54,29,38,28,56,69,42,11};
     int ret[16];
@@ -208,7 +248,9 @@ int main(){
     cout << "Dot:    |";
     compare(dot,Dot_ASM_,Dot_SIMD_);
     cout << "MinMax: |";
-    compare(MinMax,MinMax_ASM_,MinMax_SIMD_);
+    compare(minmax,MinMax_ASM_,MinMax_SIMD_);
+    cout << "Cor:    |";
+    compare(cor,Cor_ASM_,Cor_SIMD_);
     cout << "MatMul: |";
     compare(matmul,MatMul_ASM_,MatMul_SIMD_);
     cout << "Sort:   |";
