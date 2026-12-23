@@ -28,6 +28,9 @@ _main:
   BL _Cor_ASM_
   BL _itoa_FP
 
+  BL _Trace_ASM_
+  BL _itoa
+
   BL _Dot_ASM_
   BL _itoa
 
@@ -63,8 +66,10 @@ _Add_ASM_:
   add_loop:
     LDR W3, [X9, X12]
     LDR W4, [X10, X12]
+
     ADD W2, W3, W4
     STR W2, [X11, X12]
+
     ADD X12, X12, 4
     CMP X12, 64
     B.LT add_loop
@@ -83,8 +88,10 @@ _Shift_ASM_:
   shift_loop:
     LDR W3, [X9, X12]
     LDR W4, [X10, X12]
+
     LSL W2, W3, W4
     STR W2, [X11, X12]
+
     ADD X12, X12, 4
     CMP X12, 64
     B.LT shift_loop
@@ -101,25 +108,45 @@ _Mult_ASM_:
   mult_loop:
     LDR W3, [X9, X12]
     LDR W4, [X10, X12]
+
     MUL W2, W3, W4
     STR W2, [X11, X12]
+
     ADD X12, X12, 4
     CMP X12, 64
     B.LT mult_loop
   RET
 
+.global _Trace_ASM_
+_Trace_ASM_:
+  ADR  X9, a_16
+  MOV  X2, 0
+
+  MOV  X0, 0
+  trace_loop:
+    ADD X3, X0, X0, LSL 2 // i + 4*i
+    LDR W1, [X9, X3] // A[i+4*i]
+
+    ADD X2, X2, W1, UXTW
+
+    ADD X0, X0, 4
+    CMP X0, 16
+    B.LT trace_loop
+  RET
+
 .global _Dot_ASM_
 _Dot_ASM_:
-    ADR  X9, a_16
-    ADR  X10, b_16
-    MOV  X12, 0
-    MOV  X2, 0
+  ADR  X9, a_16
+  ADR  X10, b_16
+  MOV  X2, 0
 
+  MOV  X12, 0
   dot_loop:
     LDR W3, [X9, X12]
     LDR W4, [X10, X12]
-    MUL W5, W3, W4
-    ADD W2, W2, W5
+
+    MADD W2, W4, W3, W2
+
     ADD X12, X12, 4
     CMP X12, 64
     B.LT dot_loop

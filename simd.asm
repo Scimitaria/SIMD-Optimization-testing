@@ -1,7 +1,7 @@
 .align 4
 
 .text
-//s.global _main
+//.global _main
 _main:
   STP X29, X30, [SP, -32]!
   MOV X29, SP
@@ -14,6 +14,9 @@ _main:
 
   BL _Mult_SIMD_
   BL _print_V16b
+
+  BL _Trace_SIMD_
+  BL _print_S2
 
   BL _Dot_SIMD_
   BL _print_B2
@@ -75,6 +78,22 @@ _Mult_SIMD_:
     MUL V2.16b,V0.16b,V1.16b
 
     RET
+
+.global _Trace_SIMD_
+  a_16f: .float 4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1
+_Trace_SIMD_:
+  ADR X0,a_16f
+  LD1 {V3.4s,V4.4s,V5.4s,V6.4s}, [X0]
+
+  MOV S0, V3.s[0]
+  MOV S1, V4.s[1]
+  FADD S2, S1, S0
+  MOV S0, V5.s[2]
+  FADD S2, S2, S0
+  MOV S0, V6.s[3]
+  FADD S2, S2, S0
+
+  RET
 
 .global _Dot_SIMD_
 _Dot_SIMD_:

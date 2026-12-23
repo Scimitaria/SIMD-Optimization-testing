@@ -79,6 +79,22 @@ void mult(){
 extern "C" void Mult_ASM_();
 extern "C" void Mult_SIMD_();
 
+//C++, ASM are O(N/r)
+//SIMD is O(N/r)
+void trace(){
+    int A[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+
+    int trace = 0;
+
+    for(int i = 0; i < 4; ++i) trace+=A[i+4*i];
+
+    #ifdef __OPTIMIZE__
+        ss << trace;
+    #endif
+}
+extern "C" void Trace_ASM_();
+extern "C" void Trace_SIMD_();
+
 //C++ and ASM are O(N)
 //SIMD is O(1)
 void dot(){
@@ -117,8 +133,8 @@ extern "C" void MinMax_SIMD_();
 //C++ and ASM are O(N)
 //SIMD is O(N)
 void cor(){
-    vector<double> x = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
-    vector<double> y = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
+    double x[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    double y[16] = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
 
     float sum_x=0, sum_y=0, sum_xx=0, sum_yy=0, sum_xy=0;
 
@@ -177,15 +193,16 @@ void matmul_slow(){
     #endif
 }
 void matmul(){
-    std::vector<int> A = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
-    std::vector<int> B = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
+    int A[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    int B[16] = {9,5,2,3,7,8,4,6,2,5,3,4,9,7,8,6};
 
     int r1 = 2;
     int c1 = 8;
     int r2 = 8;
     int c2 = 2;
 
-    std::vector<int> C(c2*r1,0);
+    //C[c2*r1]
+    int C[4] = {};
 
     for (int i = 0; i < r1; ++i) {
         for (int k = 0; k < c1; ++k) {
@@ -211,10 +228,11 @@ extern "C" void MatMul_ASM_();
 extern "C" void MatMul_SIMD_();
 
 //C++ and ASM are O(N^2)
-//SIMD is O(N)
+//SIMD is O(N) but with reduces constant factor via FMA
 void sort(){
     int a[16] = {7,3,15,4,37,8,65,2,54,29,38,28,56,69,42,11};
     int ret[16];
+
     int e1,rank;
     for(int i=0;i<16;i++){
         rank=0;
@@ -222,6 +240,7 @@ void sort(){
         for(int j=0;j<16;j++) if(e1>a[j]) rank++;
         ret[rank]=e1;
     }
+
     #ifdef __OPTIMIZE__
         ss << ret[0];
     #endif
@@ -229,7 +248,6 @@ void sort(){
 extern "C" void Sort_ASM_();
 extern "C" void Sort_SIMD_();
 
-//p.356
 //arithmetic mean, p.160
 //image thresholding, p.166, 322
 //matrices, p.201, 265, 290
@@ -239,6 +257,8 @@ int main(){
     cout << " Prog   |  C++  |  ASM  |  SIMD\n";
     cout << "-------------------------------\n";
 
+    cout << "Trace:  |";
+    compare(trace,Trace_ASM_,Trace_SIMD_);
     cout << "Add:    |";
     compare(add,Add_ASM_,Add_SIMD_);
     cout << "Shift:  |";
