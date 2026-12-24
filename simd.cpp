@@ -86,7 +86,7 @@ void mean(){
     double mean = 0;
 
     for(int i=0;i<16;i++) mean+=a[i];
-    mean/=16.0;
+    mean*=0.0625;
 
     #ifdef __OPTIMIZE__
         ss << mean;
