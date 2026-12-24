@@ -79,21 +79,21 @@ void mult(){
 extern "C" void Mult_ASM_();
 extern "C" void Mult_SIMD_();
 
-//C++, ASM are O(N/r)
-//SIMD is O(N/r)
-void trace(){
-    int A[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+//C++ and ASM are O(N)
+//SIMD is O(1)
+void mean(){
+    int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    double mean = 0;
 
-    int trace = 0;
-
-    for(int i = 0; i < 4; ++i) trace+=A[i+4*i];
+    for(int i=0;i<16;i++) mean+=a[i];
+    mean/=16.0;
 
     #ifdef __OPTIMIZE__
-        ss << trace;
+        ss << mean;
     #endif
 }
-extern "C" void Trace_ASM_();
-extern "C" void Trace_SIMD_();
+extern "C" void Mean_ASM_();
+extern "C" void Mean_SIMD_();
 
 //C++ and ASM are O(N)
 //SIMD is O(1)
@@ -110,6 +110,27 @@ void dot(){
 }
 extern "C" void Dot_ASM_();
 extern "C" void Dot_SIMD_();
+
+//C++, ASM are O(N/r)
+//SIMD is O(N/r)
+void trace(){
+    int A[16] = {
+        4,2,5,8,
+        6,3,7,1,
+        7,5,2,4,
+        8,3,6,1
+    };
+
+    int trace = 0;
+
+    for(int i = 0; i < 4; ++i) trace+=A[i+4*i];
+
+    #ifdef __OPTIMIZE__
+        ss << trace;
+    #endif
+}
+extern "C" void Trace_ASM_();
+extern "C" void Trace_SIMD_();
 
 //C++ and ASM are O(N)
 //SIMD is O(Log(N))
@@ -155,14 +176,41 @@ void cor(){
 extern "C" void Cor_ASM_();
 extern "C" void Cor_SIMD_();
 
+//C++ and ASM are O(N^2)
+//SIMD is also O(N^2)
+void transpose(){
+    int A[16] = {
+        4,2,5,8,
+        6,3,7,1,
+        7,5,2,4,
+        8,3,6,1};
+    int B[16];
+
+    for(int i=0; i<4; i++) for(int j=0; j<4; j++) B[i*4 + j] = A[j*4 + i];
+
+
+    /*for(int i=0;i<16;i++){
+        if(i>0&&i%4==0) cout << '\n';
+        cout << B[i] << " ";
+    } cout << '\n';*/
+    #ifdef __OPTIMIZE__
+        ss << B[0];
+    #endif
+}
+extern "C" void Trans_ASM_();
+extern "C" void Trans_SIMD_();
+
 //C++ and ASM are O(N^3)
 //Linear flattening optimizes caching and pointers, not time complexity
 //Note that N here is smaller than in the previous functions
 //SIMD is also O(N^3), but divided by block size
 void matmul_slow(){
     using Matrix = std::vector<std::vector<int>>;
-    Matrix A = {{4,2,5,8,6,3,7,1},{7,5,2,4,8,3,6,1}};
-    Matrix B = {{9,5}, {2,3}, {7,8},{4,6},{2,5},{3,4},{9,7},{8,6}};
+    Matrix A = {
+        {4,2,5,8,6,3,7,1},
+        {7,5,2,4,8,3,6,1}
+    };
+    Matrix B = {{9,5},{2,3}, {7,8},{4,6},{2,5},{3,4},{9,7},{8,6}};
 
     int r1 = A.size();
     int c1 = A[0].size();
@@ -217,7 +265,7 @@ void matmul(){
     }
     /*
     for(int i=0;i<(c2*r1);i++){
-        if(i%c2==0) cout << '\n';
+        if(i>0&&i%c2==0) cout << '\n';
         cout << C[i] << " ";
     } cout << '\n';*/
     #ifdef __OPTIMIZE__
@@ -248,11 +296,6 @@ void sort(){
 extern "C" void Sort_ASM_();
 extern "C" void Sort_SIMD_();
 
-//arithmetic mean, p.160
-//image thresholding, p.166, 322
-//matrices, p.201, 265, 290
-
-
 int main(){
     cout << " Prog   |  C++  |  ASM  |  SIMD\n";
     cout << "-------------------------------\n";
@@ -265,8 +308,12 @@ int main(){
     compare(shift,Shift_ASM_,Shift_SIMD_);
     cout << "Mult:   |";
     compare(mult,Mult_ASM_,Mult_SIMD_);
+    cout << "Mean:   |";
+    compare(mean,Mean_ASM_,Mean_SIMD_);
     cout << "Dot:    |";
     compare(dot,Dot_ASM_,Dot_SIMD_);
+    cout << "Trans:  |";
+    compare(transpose,Trans_ASM_,Trans_SIMD_);
     cout << "MinMax: |";
     compare(minmax,MinMax_ASM_,MinMax_SIMD_);
     cout << "Cor:    |";

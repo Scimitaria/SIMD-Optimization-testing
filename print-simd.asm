@@ -3,7 +3,8 @@
 
 .section __TEXT,__cstring,cstring_literals
   v16_fmt: .asciz "V2.16b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
-  v8_fmt: .asciz "V2.8b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
+  v8b_fmt: .asciz "V2.8b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
+  v8h_fmt: .asciz "V2.8h: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
   v4_fmt: .asciz "V2.4s: [%3d, %3d, %3d, %3d]\n"
   s4_fmt: .asciz "S2.4b: [%3d, %3d, %3d, %3d]\n"
   s2_fmt: .asciz "S2: [%.7f]\n"
@@ -60,6 +61,48 @@ _print_V16b:
     mov     w0, #0
     ldp     x28, x30, [sp], #16
     ret
+
+.global _print_V8h
+_print_V8h:
+    // Save frame pointer and link register (16-byte aligned)
+    stp     x28, x30, [sp, #-16]!
+    mov     x28, sp
+
+    sub     sp, sp, 144
+
+    // 2. Store the 8-byte vector (q2 / v2.8h) to our temp buffer
+    str     q2, [sp, 128]
+
+    // 3. Load each byte and store it as a 16-byte slot for printf's variadic args
+    ldrb    w1, [sp, 128]
+    str     x1, [sp, #0]
+    ldrb    w1, [sp, 129]
+    str     x1, [sp, #8]
+    ldrb    w1, [sp, 130]
+    str     x1, [sp, #16]
+    ldrb    w1, [sp, 131]
+    str     x1, [sp, #24]
+    ldrb    w1, [sp, 132]
+    str     x1, [sp, #32]
+    ldrb    w1, [sp, 133]
+    str     x1, [sp, #40]
+    ldrb    w1, [sp, 134]
+    str     x1, [sp, #48]
+    ldrb    w1, [sp, 135]
+    str     x1, [sp, #56]
+
+    // 4. Load format string into x0 and call _printf
+    adrp    x0, v8h_fmt@PAGE
+    add     x0, x0, v8h_fmt@PAGEOFF
+    bl      _printf
+
+    // 5. Restore stack pointer
+    add     sp, sp, 144
+
+    // Exit cleanly
+    ldp     x28, x30, [sp], #16
+    ret
+
 .global _print_V8b
 _print_V8b:
     // Save frame pointer and link register (16-byte aligned)
@@ -96,15 +139,14 @@ _print_V8b:
     str     x1, [sp, #56]
 
     // 4. Load format string into x0 and call _printf
-    adrp    x0, v8_fmt@PAGE
-    add     x0, x0, v8_fmt@PAGEOFF
+    adrp    x0, v8b_fmt@PAGE
+    add     x0, x0, v8b_fmt@PAGEOFF
     bl      _printf
 
     // 5. Restore stack pointer
     add     sp, sp, #80
 
     // Exit cleanly
-    mov     w0, #0
     ldp     x28, x30, [sp], #16
     ret
 

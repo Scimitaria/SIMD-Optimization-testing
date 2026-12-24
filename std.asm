@@ -1,7 +1,6 @@
 .data
   c: .space 64
   d: .space 16
-  ret: .space 64
 .text
   a: .word 4,2,5,8,6,3,7,1
   b: .word 9,5,2,3,7,8,4,6
@@ -25,6 +24,9 @@ _main:
   BL _Mult_ASM_
   BL _print
 
+  BL _Mean_ASM_
+  BL _itoa_FP
+
   BL _Cor_ASM_
   BL _itoa_FP
 
@@ -40,6 +42,9 @@ _main:
   MOV X2,X5
   BL _itoa
   BL _newline
+
+  BL _Trans_ASM_
+  BL _print
 
   BL _Sort_ASM_
   BL _print
@@ -115,6 +120,28 @@ _Mult_ASM_:
     ADD X12, X12, 4
     CMP X12, 64
     B.LT mult_loop
+  RET
+
+.global _Mean_ASM_
+_Mean_ASM_:
+  ADR  X9, a_16
+
+  FMOV S0, 16.0
+  FMOV S2, 0.0
+
+  MOV  X12, 0
+  mean_loop:
+    LDR W0, [X9, X12]
+    SCVTF S1, W0
+
+    FADD S2, S2, S1
+
+    ADD X12, X12, 4
+    CMP X12, 64
+    B.LT mean_loop
+
+  FDIV S2, S2, S0
+
   RET
 
 .global _Trace_ASM_
@@ -226,6 +253,34 @@ _Cor_ASM_:
 
   RET
 
+.global _Trans_ASM_
+_Trans_ASM_:
+  ADR  X9, a_16
+  ADRP X10, c@PAGE
+  ADD  X10, X10, c@PAGEOFF
+
+  MOV X11, 4 // dim
+
+  MOV X0, 0 // i
+  trans_loop1:
+    LSL X2, X0, 2 // i*4
+
+    MOV X1, 0 // j
+    trans_loop2:
+      ADD X3, X2, X1      // i*4+j
+      MADD X4, X1, X11, X0 // j*4+i
+
+      LDR  W5, [X9, X4] // a[j*4+i]
+      STR  W5, [X10,X3] // c[i*4+j] = a[j*4+i]
+
+      ADD X1, X1, 4
+      CMP X1, 16
+      B.LT trans_loop2
+    ADD X0, X0, 4
+    CMP X0, 16
+    B.LT trans_loop1
+  RET
+
 .global _MatMul_ASM_
 _MatMul_ASM_:
   ADR  X9, a_16
@@ -273,8 +328,8 @@ _MatMul_ASM_:
   d_16: .word 7,3,15,4,37,8,65,2,54,29,38,28,56,69,42,11
 _Sort_ASM_:
   ADR X0,d_16
-  ADRP X19, ret@PAGE
-  ADD  X19, X19, ret@PAGEOFF
+  ADRP X19, c@PAGE
+  ADD  X19, X19, c@PAGEOFF
 
   MOV X3,0 //i
   sort_i_loop:

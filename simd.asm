@@ -15,8 +15,11 @@ _main:
   BL _Mult_SIMD_
   BL _print_V16b
 
-  BL _Trace_SIMD_
+  BL _Mean_SIMD_
   BL _print_S2
+
+  BL _Trace_SIMD_
+  BL _print_B2
 
   BL _Dot_SIMD_
   BL _print_B2
@@ -29,6 +32,9 @@ _main:
   BL _print_B2
   MOV V2.b[0], V9.b[0]
   BL _print_B2
+
+  BL _Trans_SIMD_
+  BL _print_V16b
 
   BL _Sort_SIMD_
   BL _print_V16b
@@ -76,6 +82,19 @@ _Mult_SIMD_:
     LD1 {V1.16b}, [X0]
 
     MUL V2.16b,V0.16b,V1.16b
+
+    RET
+
+.global _Mean_SIMD_
+_Mean_SIMD_:
+    ADR X0,a_16
+    LD1 {V0.16b}, [X0]
+
+    FMOV H1, 16.0
+
+    UADDLV H2, V0.16b
+    UCVTF H2, H2, 4 // Convert to float and shift right 4
+    FCVT S2, H2
 
     RET
 
@@ -178,6 +197,18 @@ _Cor_SIMD_:
   FSQRT  S3, S3
   FMUL   S1, S1, S3  // rho denominator
   FDIV   S2, S0, S1  // rho
+  RET
+
+.global _Trans_SIMD_
+_Trans_SIMD_:
+  ADR X0,a_16
+  LD1 {V0.16b}, [X0]
+
+  EXT  V1.16b, V0.16b, V0.16b, #8   // bring high half down
+  ZIP1 V2.16b, V0.16b, V1.16b       // interleave halves
+  EXT  V1.16b, V2.16b, V2.16b, #8   // low half
+  ZIP1 V2.16b, V2.16b, V1.16b       // interleave again = transpose
+
   RET
 
 .global _MatMul_SIMD_
