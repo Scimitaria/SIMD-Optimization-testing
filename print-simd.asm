@@ -5,6 +5,7 @@
   v16_fmt: .asciz "V2.16b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
   v8b_fmt: .asciz "V2.8b: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
   v8h_fmt: .asciz "V2.8h: [%3d, %3d, %3d, %3d, %3d, %3d, %3d, %3d]\n"
+  v4f_fmt: .asciz "V2.4s: [%.3f, %.3f, %.3f, %.3f]\n"
   v4_fmt: .asciz "V2.4s: [%3d, %3d, %3d, %3d]\n"
   s4_fmt: .asciz "S2.4b: [%3d, %3d, %3d, %3d]\n"
   s2_fmt: .asciz "S2: [%.7f]\n"
@@ -237,4 +238,31 @@ _print_V4s:
     add     sp, sp, 80
     mov     w0, #0
     ldp     x28, x30, [sp], #16
+    ret
+
+.global _print_V4s_FP
+_print_V4s_FP:
+    stp     x29, x30, [sp, #-16]!
+    mov     x29, sp
+    sub     sp, sp, #32
+
+    mov     s0, v2.s[0]
+    mov     s1, v2.s[1]
+    mov     s2, v2.s[2]
+    mov     s3, v2.s[3]
+
+    fcvt    d0, s0
+    fcvt    d1, s1
+    fcvt    d2, s2
+    fcvt    d3, s3
+
+    stp     d0, d1, [sp]
+    stp     d2, d3, [sp, #16]
+
+    adrp    x0, v4f_fmt@PAGE
+    add     x0, x0, v4f_fmt@PAGEOFF
+    bl      _printf
+
+    add     sp, sp, #32
+    ldp     x29, x30, [sp], #16
     ret

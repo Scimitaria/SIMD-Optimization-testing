@@ -31,7 +31,7 @@ double time(Func func){
 
 template <typename Func>
 void compare(Func cpp, Func assembly, Func simd){
-    std::printf(" %5.1f | %5.1f | %5.1f\n", time(cpp), time(assembly), time(simd));
+    printf(" %5.1f | %5.1f | %5.1f\n", time(cpp), time(assembly), time(simd));
 }
 
 //C++ and ASM are O(N)
@@ -82,11 +82,11 @@ extern "C" void Mult_SIMD_();
 //C++ and ASM are O(N)
 //SIMD is O(1)
 void mean(){
-    int a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
-    double mean = 0;
+    double a[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    double mean = 0.0;
 
     for(int i=0;i<16;i++) mean+=a[i];
-    mean*=0.0625;
+    mean/=16.0;
 
     #ifdef __OPTIMIZE__
         ss << mean;
@@ -275,6 +275,56 @@ void matmul(){
 extern "C" void MatMul_ASM_();
 extern "C" void MatMul_SIMD_();
 
+//C++ and ASM are O(N^3)
+//SIMD is also O(N^3), but divided by block size
+void invert(){
+    int A[16] = {4,2,5,8,6,3,7,1,7,5,2,4,8,3,6,1};
+    double aug[32] = {};
+    double B[16];
+
+    int n = 4, w = 2*n;
+
+    for (int i = 0; i < n; ++i) {
+        for (int j = 0; j < n; ++j) aug[i*w + j] = A[i*n + j];
+        aug[i*w + n + i] = 1.0;
+    }
+
+    for (int i = 0; i < n; ++i) {
+        // Partial pivoting
+        int pivot = i;
+        for (int r = i + 1; r < n; ++r)
+            if (fabs(aug[r*w + i]) > fabs(aug[pivot*w + i])) pivot = r;
+
+        // swap the whole row
+        if (pivot != i) swap_ranges(aug + i*w, aug + (i+1)*w, aug + pivot*w);
+
+        // Scale the pivot row
+        double div = aug[i*w + i];
+        for (int j = 0; j < w; ++j) aug[i*w + j] /= div;
+
+        // Eliminate the column from the other rows
+        for (int r = 0; r < n; ++r) {
+            if (r == i) continue;
+            double factor = aug[r*w + i];
+            for (int j = 0; j < w; ++j) aug[r*w + j] -= factor * aug[i*w + j];
+        }
+    }
+
+    // Right half is the inverse
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j) B[i*n + j] = aug[i*w + n + j];
+
+    /*for(int i=0;i<(16);i++){
+        if(i>0&&i%n==0) cout << '\n';
+        printf(" %1.3f ", B[i]);
+    } cout << '\n';*/
+    #ifdef __OPTIMIZE__
+        ss << B[0];
+    #endif
+}
+extern "C" void Invert_ASM_();
+extern "C" void Invert_SIMD_();
+
 //C++ and ASM are O(N^2)
 //SIMD is O(N) but with reduces constant factor via FMA
 void sort(){
@@ -320,6 +370,8 @@ int main(){
     compare(cor,Cor_ASM_,Cor_SIMD_);
     cout << "MatMul: |";
     compare(matmul,MatMul_ASM_,MatMul_SIMD_);
+    cout << "Invert: |";
+    compare(invert,Invert_ASM_,Invert_SIMD_);
     cout << "Sort:   |";
     compare(sort,Sort_ASM_,Sort_SIMD_);
 

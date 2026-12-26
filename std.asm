@@ -1,6 +1,7 @@
 .data
   c: .space 64
   d: .space 16
+  e: .space 128
 .text
   a: .word 4,2,5,8,6,3,7,1
   b: .word 9,5,2,3,7,8,4,6
@@ -9,7 +10,8 @@
 //.global _main
 _main:
   STP X29, X30, [SP, -32]!
-  STP X19, X20, [SP, 16]      // save callee-saved registers
+  STP X19, X20, [SP, 16]
+  STR X27, [SP, 32] // save callee-saved registers
   MOV X29, SP
 
   BL _Add_ASM_
@@ -55,7 +57,14 @@ _main:
   MOV X27, 16
   BL _print
 
+  BL _Invert_ASM_
+  ADRP X19, c@PAGE
+  ADD  X19, X19, c@PAGEOFF
+  MOV X27, 64
+  BL _print_FP
+
   MOV W0, 0 // exit status
+  LDR X27, [SP, 32]
   LDP X19, X20, [SP, 16]
   LDP X29, X30, [SP], 32
   RET
@@ -322,6 +331,148 @@ _MatMul_ASM_:
     ADD X12, X12, #1
     CMP X12, #2
     B.LT matmul_i_loop
+  RET
+
+.global _Invert_ASM_
+_Invert_ASM_:
+  ADR  X9, a_16
+  //augmented matrix
+  ADRP X10, e@PAGE
+  ADD  X10, X10, e@PAGEOFF
+  //inverted matrix
+  ADRP X11, c@PAGE
+  ADD  X11, X11, c@PAGEOFF
+
+  MOV X17, 4 //n
+  LSL X15, X17, 1 //w
+
+  MOV X12, 0 //i
+  invert_iloop1:
+    MOV X13, 0 //j
+    invert_jloop1:
+      //i*n+j
+      MADD X0, X12, X17, X13
+      LDR W1, [X9, X0, LSL 2]
+      SCVTF S0, W1
+      //i*w+j
+      MADD X0, X12, X15, X13
+      STR S0, [X10, X0, LSL 2]
+
+      // right half: 1.0 if i == j, else 0.0
+      CMP X12, X13
+      CSET W1, EQ
+      SCVTF S0, W1
+      ADD X2, X17, X13        // n+j
+      MADD X0, X12, X15, X2   // i*w+n+j
+      STR S0, [X10, X0, LSL #2]
+
+      ADD X13, X13, 1
+      CMP X13, X17
+      B.LT invert_jloop1
+    ADD X12, X12, 1
+    CMP X12, X17
+    B.LT invert_iloop1
+
+  MOV X12, 0 //i
+  invert_iloop2:
+    MOV X4, X12 //pivot
+
+    ADD X13, X12, 1 //j
+    invert_jloop2:
+      CMP X13, X17
+      B.GE invert_pivot_done
+      MADD X0, X13, X15, X12  // j*w+i
+      LDR S0, [X10, X0, LSL #2]
+      FABS S0, S0
+      MADD X0, X4, X15, X12   // pivot*w+i
+      LDR S1, [X10, X0, LSL #2]
+      FABS S1, S1
+      FCMP S0, S1
+      CSEL X4, X13, X4, GT    // if (S0 > S1) pivot = j
+      ADD X13, X13, #1
+      B invert_jloop2
+    invert_pivot_done:
+      CMP X4, X12
+      B.EQ invert_post_swap
+
+      // swap_ranges(aug + i*w, aug + (i+1)*w, aug + pivot*w)
+      MUL X0, X12, X15
+      ADD X5, X10, X0, LSL #2   // first1 = &aug[i*w]
+      MUL X0, X4, X15
+      ADD X6, X10, X0, LSL #2   // first2 = &aug[pivot*w]
+      MOV X7, X15               // count = w
+    invert_swap:
+      LDR S0, [X5]
+      LDR S1, [X6]
+      STR S1, [X5], #4        // store, then advance pointer
+      STR S0, [X6], #4
+      SUBS X7, X7, #1
+      B.NE invert_swap
+
+    invert_post_swap:
+      MADD X0, X12, X15, X12    // i*w+i
+      LDR S1, [X10, X0, LSL #2] // div
+    MOV X13, #0
+    invert_jloop3:
+      MADD X0, X12, X15, X13 //i*w+j
+      LDR S0, [X10, X0, LSL 2] //aug[i*w+j]
+      FDIV S0, S0, S1 //aug[i*w+j] /= div
+      STR S0, [X10, X0, LSL 2]
+
+      ADD X13, X13, 1
+      CMP X13, X15
+      B.LT invert_jloop3
+
+    MOV X13, 0 //j
+    invert_jloop4:
+      //if (j == i) continue
+      CMP X12, X13
+      B.EQ invert_post_elim
+
+      //factor
+      MADD X0, X13, X15, X12
+      LDR S0, [X10, X0, LSL 2]
+
+      MOV X14, 0 //k
+      invert_kloop:
+        MADD X0, X12, X15, X14
+        LDR S1, [X10, X0, LSL 2]
+        FMUL S1, S1, S0 //factor * aug[i*w+j]
+
+        MADD X0, X13, X15, X14
+        LDR S2, [X10, X0, LSL 2]
+        FSUB S1, S2, S1
+        STR S1, [X10, X0, LSL 2] //aug[r*w + j] -= factor * aug[i*w + j]
+
+        ADD X14, X14, 1
+        CMP X14, X15
+        B.LT invert_kloop
+      invert_post_elim:
+      ADD X13, X13, 1
+      CMP X13, X17
+      B.LT invert_jloop4
+    ADD X12, X12, 1
+    CMP X12, X17
+    B.LT invert_iloop2
+
+  MOV X12, 0 //i
+  invert_iloop3:
+    MOV X13, 0 //j
+    invert_jloop5:
+      ADD X0, X13, X17 //n+j
+      MADD X0, X12, X15, X0 //i*w+n+j
+      LDR S0, [X10, X0, LSL 2]
+
+      MADD X0, X12, X17, X13
+      STR S0, [X11, X0, LSL 2] //B[i*n + j] = aug[i*w + n + j]
+
+      ADD X13, X13, 1
+      CMP X13, X17
+      B.LT invert_jloop5
+  ADD X12, X12, 1
+  CMP X12, X17
+  B.LT invert_iloop3
+
   RET
 
 .global _Sort_ASM_

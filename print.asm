@@ -21,6 +21,22 @@ _print:
   LDP X28, X30, [SP], 32
   RET
 
+.global _print_FP
+_print_FP:
+  STP X28, X30, [SP, -32]!
+  MOV X28, SP
+
+  MOV X20,0 //byte offset
+  print_FPloop:
+    LDR S2, [X19, X20]
+    BL _itoa_FP
+    ADD X20, X20, 4
+    CMP X20, X27
+    B.LT print_FPloop
+
+  LDP X28, X30, [SP], 32
+  RET
+
 //prints X2
 .global _itoa
 _itoa:
@@ -83,7 +99,7 @@ _newline:
     MOV X0, 1   //stdout
     MOV X1, SP //point to stack
     MOV X2, 1 //write 1 byte
-    MOV X4,16//write
+    MOV X16,4//write
     SVC 0x80
 
     ADD SP,SP,16

@@ -1,5 +1,6 @@
 .align 4
 
+.zerofill __DATA,__bss,_inv,64,4
 .text
 //.global _main
 _main:
@@ -41,6 +42,18 @@ _main:
 
   BL _MatMul_SIMD_
   BL _print_V4s
+
+  BL    _Invert_SIMD_
+  ADRP  X9, _inv@PAGE
+  ADD   X9, X9, _inv@PAGEOFF
+  ST1   {V2.4s-V5.4s}, [X9]
+
+  .irp off, 0,16,32,48
+  ADRP  X9, _inv@PAGE  // reload: printf may clobber X9
+  ADD   X9, X9, _inv@PAGEOFF
+  LDR   Q2, [X9, #\off]
+  BL    _print_V4s_FP
+  .endr
 
   MOV W0,0
   LDP X29, X30, [SP], 32
@@ -246,6 +259,118 @@ _MatMul_SIMD_:
     ADD X12, X12, #1
     CMP X12, #2
     B.LT matmul_i_loop
+
+  RET
+
+.global _Invert_SIMD_
+  neg_third: 
+    .float -0.333333333 
+    .p2align 4
+  ident: 
+    .single 1.0, 0.0, 0.0, 0.0
+    .single 0.0, 1.0, 0.0, 0.0
+    .single 0.0, 0.0, 1.0, 0.0
+    .single 0.0 ,0.0, 0.0, 1.0
+_Invert_SIMD_:
+  .macro matadd CA,CB,CC,CD, AA,AB,AC,AD, BA,BB,BC,BD
+    FADD \CA\().4s, \BA\().4s, \AA\().4s
+    FADD \CB\().4s, \BB\().4s, \AB\().4s
+    FADD \CC\().4s, \BC\().4s, \AC\().4s
+    FADD \CD\().4s, \BD\().4s, \AD\().4s
+  .endm
+
+  .macro matmul CA,CB,CC,CD, AA,AB,AC,AD, BA,BB,BC,BD
+    FMUL \CA\().4s, \BA\().4s, \AA\().s[0]
+    FMLA \CA\().4s, \BB\().4s, \AA\().s[1]
+    FMLA \CA\().4s, \BC\().4s, \AA\().s[2]
+    FMLA \CA\().4s, \BD\().4s, \AA\().s[3]
+
+    FMUL \CB\().4s, \BA\().4s, \AB\().s[0]
+    FMLA \CB\().4s, \BB\().4s, \AB\().s[1]
+    FMLA \CB\().4s, \BC\().4s, \AB\().s[2]
+    FMLA \CB\().4s, \BD\().4s, \AB\().s[3]
+
+    FMUL \CC\().4s, \BA\().4s, \AC\().s[0]
+    FMLA \CC\().4s, \BB\().4s, \AC\().s[1]
+    FMLA \CC\().4s, \BC\().4s, \AC\().s[2]
+    FMLA \CC\().4s, \BD\().4s, \AC\().s[3]
+
+    FMUL \CD\().4s, \BA\().4s, \AD\().s[0]
+    FMLA \CD\().4s, \BB\().4s, \AD\().s[1]
+    FMLA \CD\().4s, \BC\().4s, \AD\().s[2]
+    FMLA \CD\().4s, \BD\().4s, \AD\().s[3]
+  .endm
+
+  .macro mul_scalar BA,BB,BC,BD, AA,AB,AC,AD, VS
+    FMUL \BA\().4s, \AA\().4s, \VS\().s[0]
+    FMUL \BB\().4s, \AB\().4s, \VS\().s[0]
+    FMUL \BC\().4s, \AC\().4s, \VS\().s[0]
+    FMUL \BD\().4s, \AD\().4s, \VS\().s[0]
+  .endm
+  
+  .macro trace S_A, VA, VB, VC, VD, S_B
+    MOV \S_A, \VA\().s[0]
+    MOV \S_B, \VB\().s[1]
+    FADD \S_A, \S_A, \S_B
+    MOV \S_B, \VC\().s[2]
+    FADD \S_A, \S_A, \S_B
+    MOV \S_B, \VD\().s[3]
+    FADD \S_A, \S_A, \S_B
+  .endm
+
+  ADR X0, a_16f
+  LD1 {V0.4s-V3.4s}, [X0]
+
+  trace S28, V0,V1,V2,V3, S27 // S28 = t1
+
+  matmul V4,V5,V6,V7, V0,V1,V2,V3, V0,V1,V2,V3 // m2 = m*m
+  trace S29, V4,V5,V6,V7, S27 //S29 = t2
+
+  matmul V16,V17,V18,V19, V4,V5,V6,V7, V0,V1,V2,V3 // m3 = m*m*m
+  trace S30, V16,V17,V18,V19, S27 //S30 = t3
+
+  matmul V20,V21,V22,V23, V16,V17,V18,V19, V0,V1,V2,V3 // m4 = m*m*m*m
+  trace S31, V20,V21,V22,V23, S27 //S31 = t4
+
+  FNEG S8, S28 // c1 = -t1
+
+  // c2 = -1 / 2 * (c1 * t1 + t2)
+  FMUL S24, S8, S28  // c1 * t1
+  FADD S24, S24, S29 // c1 * t1 + t2
+  FMOV S25, -0.5
+  FMUL S9, S25, S24 //c2
+
+  // c3 = -1 / 3 * (c2 * t1 + c1 * t2 + t3)
+  FMUL S24, S9, S28  // c2 * t1
+  FMUL S25, S8, S29  // c1 * t2
+  FADD S25, S25, S30 // c1 * t2 + t3
+  FADD S25, S25, S24 // c1 * t2 + t3 + c2 * t1
+  LDR S26, neg_third
+  FMUL S10, S26, S25 // c3
+
+  // c4 = -1 / 4 * (c3 * t1 + c2 * t2 + c1 * t3 + t4)
+  FMUL S24, S10, S28 // c3 * t1
+  FMUL S25, S9, S29  // c2 * t2
+  FMUL S26, S8, S30  // c1 * t3
+  FADD S26, S26, S31 // c1 * t3 + t4
+  FADD S27, S24, S25
+  FADD S11, S27, S26
+  FMOV S25, -0.25
+  FMUL S11, S25, S11 //c4
+
+  ADR X4, ident
+  LD1 {V24.4s-V27.4s}, [X4]
+
+  mul_scalar V24,V25,V26,V27, V24,V25,V26,V27, V10 // c3 * I
+  mul_scalar V0,V1,V2,V3, V0,V1,V2,V3, V9 // c2 * m
+  mul_scalar V4,V5,V6,V7, V4,V5,V6,V7, V8 // c1 * m2
+  matadd V28,V29,V30,V31, V24,V25,V26,V27, V0,V1,V2,V3 // c3 * I + c2 * m
+  matadd V28,V29,V30,V31, V28,V29,V30,V31, V4,V5,V6,V7 // += c1 * m2
+  matadd V28,V29,V30,V31, V28,V29,V30,V31, V16,V17,V18,V19 // += m3
+
+  FMOV S6, -1.0
+  FDIV S6, S6, S11 // -1 / c4
+  mul_scalar V2,V3,V4,V5, V28,V29,V30,V31, V6 // inverse
 
   RET
 
