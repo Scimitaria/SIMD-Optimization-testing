@@ -1,6 +1,25 @@
 # SIMD-Optimization-testing
 Comparing runtimes between regular and SIMD ARM64 operations
 
+### Results
+
+Time in nanoseconds
+
+| Prog   |  C++  |  ASM  |  SIMD |
+| :---   |  ---: |  ---: |  ---: |
+Trace:  |   9.2 |   3.8 |   1.6
+Add:    |  21.4 |   7.5 |   1.6
+Shift:  |  21.6 |   7.5 |   1.6
+Mult:   |  21.4 |   7.5 |   1.6
+Mean:   |  62.4 |   7.5 |   1.6
+Dot:    |  21.6 |   7.5 |   1.6
+Trans:  |  29.9 |   9.4 |   1.6
+MinMax: |  35.8 |  18.3 |   1.6
+Cor:    |  91.3 |  11.9 |   3.1
+MatMul: |  91.7 |  47.0 |   8.1
+Invert: | 364.3 | 125.2 |  11.5
+Sort:   | 455.2 | 184.0 |  14.6
+
 ## What is SIMD?
 
 SIMD (Single Instruction, Multiple Data) is a form of single-core parallel processing in assembly.
